@@ -16,6 +16,7 @@ modules:
       name: Triage Radar MCP
       tools:
         - find-duplicate-issues
+        - link-duplicate-issues
   action:
     - key: find-duplicate-issues
       name: Find duplicate issues
@@ -33,6 +34,22 @@ modules:
           type: integer
           required: false
           description: How many matches to return, between 1 and 10. Defaults to 5.
+    - key: link-duplicate-issues
+      name: Link duplicate issues
+      function: linkDuplicateIssues
+      actionVerb: GET
+      description: Stage a duplicate link between two issues in the same project. It never writes, it returns the score, the shared words and the one place a person confirms the link (the Triage Radar issue panel).
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The issue the person is looking at, for example PAY-42.
+        targetKey:
+          title: Duplicate of
+          type: string
+          required: true
+          description: The issue it looks like, for example PAY-43. Must be in the same project.
 
   jira:issuePanel:
     - key: triage-radar-panel
@@ -48,6 +65,8 @@ modules:
       handler: index.handler
     - key: findDuplicateIssues
       handler: index.findDuplicateIssues
+    - key: linkDuplicateIssues
+      handler: index.linkDuplicateIssues
 
 resources:
   - key: main
@@ -56,3 +75,4 @@ resources:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work

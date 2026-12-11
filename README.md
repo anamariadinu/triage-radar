@@ -2,7 +2,7 @@
 
 A Forge app for Jira Cloud that answers one question: **which issues in this project already look like this one?**
 
-It exposes a single MCP tool, `find-duplicate-issues`, through the Atlassian MCP server, so Rovo or any MCP-capable client can call it. A Jira issue panel shows the same ranking to a person.
+It exposes two MCP tools through the Atlassian MCP server, so Rovo or any MCP-capable client can call them: `find-duplicate-issues` ranks the issues that look like this one, and `link-duplicate-issues` stages a duplicate link. A Jira issue panel shows the same ranking to a person, and the panel is the only place a link is written.
 
 The score is TF-IDF cosine similarity computed inside the Forge function. No model call, no embeddings, no external service, no per-request cost. The same input always gives the same ranking, and every match carries the terms that produced it.
 
@@ -28,7 +28,7 @@ npm install
 npm test
 ```
 
-17 tests cover the similarity engine, the Jira read layer (against a fake Jira) and the shape of the tool result an agent receives.
+31 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules and the shape of both tool results.
 
 ## Deploy and install
 
@@ -39,15 +39,20 @@ forge deploy --environment production
 forge install --site <your-site>.atlassian.net --product jira --environment production
 ```
 
-The app asks for one scope, `read:jira-work`, and writes nothing. It is read-only by design.
+The app asks for `read:jira-work` and `write:jira-work`. The scan never writes. The only write is a duplicate link, and only when a person presses the confirm button in the issue panel.
+
+## Linking as a duplicate
+
+`link-duplicate-issues` never writes. It checks that the two issues are in the same project and that the pair is one the scan itself ranked, then returns the score, the shared words and the one place a person can confirm: the Triage Radar panel. In the panel, "Link as duplicate" turns into a confirm/cancel pair, and the resolver links the pair through `POST /rest/api/3/issueLink` with the site's own duplicate link type. An agent cannot link anything on its own.
 
 ## Layout
 
-- `manifest.yml` - `rovo:mcp` module, `action` module with declared inputs (`issueKey`, `limit`), `jira:issuePanel` module, one scope.
+- `manifest.yml` - `rovo:mcp` module with both tools, two `action` modules with declared inputs, `jira:issuePanel` module, two scopes.
 - `src/lib/similarity.js` - tokenizer, stopwords, IDF weighting, cosine ranking.
 - `src/lib/adf.js` - flattens Atlassian Document Format bodies to plain text.
 - `src/lib/scan.js` - the scan engine over Jira issues.
-- `src/lib/tool.js` - shapes the result for an agent: text summary plus structured fields.
+- `src/lib/link.js` - duplicate link rules: validation, the ranked-pair guard, the Jira link payload.
+- `src/lib/tool.js` - shapes both tool results for an agent: text summary plus structured fields.
 - `src/frontend/index.jsx` - UI Kit 2 issue panel.
 - `test/` - unit tests.
 

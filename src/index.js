@@ -1,7 +1,8 @@
 import ResolverModule from '@forge/resolver';
 import apiModule from '@forge/api';
 import { scanIssue } from './lib/scan.js';
-import { runTool } from './lib/tool.js';
+import { runTool, runLinkTool } from './lib/tool.js';
+import { linkAsDuplicate } from './lib/link.js';
 
 // Forge bundles these packages as CommonJS. Depending on how the bundle is
 // produced, the default import can arrive as the constructor itself or as a
@@ -26,6 +27,19 @@ function toRoute(path) {
 
 const resolver = new Resolver();
 
+async function jiraPost(path, body) {
+  const res = await api.asApp().requestJira(toRoute(path), {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Jira request failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  return res;
+}
+
 async function jiraGet(path) {
   const res = await api.asApp().requestJira(toRoute(path), { headers: { Accept: 'application/json' } });
   if (!res.ok) {
@@ -44,9 +58,34 @@ resolver.define('getSimilar', async (req) => {
   return scanIssue({ jiraGet, issueKey });
 });
 
+// The only write path in the app: a person pressed the confirm button in the panel.
+// `confirmed` has to be true, and the pair has to be one the scan ranked.
+resolver.define('linkDuplicate', async (req) => {
+  const issueKey =
+    req && req.context && req.context.extension && req.context.extension.issue
+      ? req.context.extension.issue.key
+      : null;
+  const payload = (req && req.payload) || {};
+  if (payload.confirmed !== true) {
+    return { status: 'needs_confirmation', wrote: false, text: 'Nothing is linked until you confirm in the panel.' };
+  }
+  return linkAsDuplicate({
+    jiraGet,
+    jiraPost,
+    issueKey,
+    targetKey: payload.targetKey,
+    confirmed: true,
+  });
+});
+
 export const handler = resolver.getDefinitions();
 
 // MCP tool exposed through the rovo:mcp module. The payload holds the declared inputs.
 export async function findDuplicateIssues(payload) {
   return runTool({ jiraGet, payload });
+}
+
+// MCP tool: proposes the link and stops. The write happens in the panel.
+export async function linkDuplicateIssues(payload) {
+  return runLinkTool({ jiraGet, payload });
 }

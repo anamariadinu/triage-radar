@@ -60,13 +60,13 @@ detection is exactly the kind of task where "it looked plausible" is the failure
 
 ## How it is built
 
-- Forge app, `nodejs22.x` runtime, one scope: `read:jira-work`. Read-only by design.
+- Forge app, `nodejs22.x` runtime, two scopes: `read:jira-work` and `write:jira-work`.
 - `rovo:mcp` module exposing the action `find-duplicate-issues` as an MCP tool, plus an
   `action` module with declared inputs (`issueKey`, `limit`) so Rovo knows when to call
   it and what to pass.
 - `jira:issuePanel` module sharing the same scan engine for the human view.
 - `app.rovo` metadata (`tag`, `description`, `keywords`) in the manifest.
-- 17 tests over the engine, the Jira layer and the tool contract. `npm test` needs no
+- 31 tests over the engine, the Jira layer, the link rules and both tool contracts. `npm test` needs no
   Atlassian account and no network.
 - An open-source `SKILL.md` so the tool can be handed to any MCP-capable agent with the
   guidance it needs to use the score honestly.
@@ -83,8 +83,7 @@ verified end to end in a Rovo agent chat before recording the demo.
 ## What's next
 
 - Scan window beyond the 50 most recent issues, with paging.
-- Optional "confirm and link as duplicate" action, write-scoped and separate from the
-  read-only scan.
+- Learn from which suggestions people actually confirm, and rank by that next time.
 - Hybrid scoring: lexical first, embeddings only for the top few candidates.
 
 ## Links
