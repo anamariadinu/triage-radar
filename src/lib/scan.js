@@ -62,3 +62,19 @@ export async function scanIssue({ jiraGet, issueKey, maxCandidates = MAX_CANDIDA
 
   return { issueKey, projectKey, scanned: candidates.length, matches };
 }
+
+/** The 50 most recent issues of a project, for the project page. */
+export function projectSearchPath(projectKey, maxCandidates = MAX_CANDIDATES) {
+  const jql = `project = "${projectKey}" ORDER BY created DESC`;
+  return (
+    `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}` +
+    `&maxResults=${maxCandidates}&fields=${CANDIDATE_FIELDS}`
+  );
+}
+
+export async function scanProject({ jiraGet, projectKey, maxCandidates = MAX_CANDIDATES }) {
+  if (!projectKey) return { error: 'This page needs a Jira project in context.' };
+  const search = await jiraGet(projectSearchPath(projectKey, maxCandidates));
+  const issues = (search.issues || []).map(toIssue);
+  return { projectKey, scanned: issues.length, issues };
+}

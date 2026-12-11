@@ -75,6 +75,14 @@ modules:
           required: true
           description: The issue it looks like, for example PAY-43. Must be in the same project.
 
+  jira:projectPage:
+    - key: triage-radar-project
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Duplicate Radar
+
   jira:issueContext:
     - key: triage-radar-context
       resource: main

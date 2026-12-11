@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
   Text, Heading, Stack, Inline, Box, SectionMessage, Spinner, Link, Button, Strong,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, view } from '@forge/bridge';
 
 const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfirm }) => (
   <Box padding="space.100">
@@ -139,4 +139,169 @@ const App = () => {
   );
 };
 
-ForgeReconciler.render(<App />);
+// Project page: the same engine, grouped. Every number here comes from the same scorer
+// the issue panel uses, run over the project's 50 most recent issues.
+const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm }) => (
+  <Box padding="space.200">
+    <Inline space="space.100" alignBlock="center">
+      <Strong>{`${cluster.size} issues`}</Strong>
+      <Text>{`\u00b7 best ${cluster.bestScore}% match`}</Text>
+    </Inline>
+    {cluster.sharedTerms && cluster.sharedTerms.length ? (
+      <Text size="small">{`shared: ${cluster.sharedTerms.join(', ')}`}</Text>
+    ) : null}
+    {cluster.members.map((member) => (
+      <Inline key={member.key} space="space.100" alignBlock="center">
+        <Link href={`/browse/${member.key}`} openNewTab>{member.key}</Link>
+        <Text size="small">{`${member.score}%`}</Text>
+        <Text size="small">{member.summary}</Text>
+      </Inline>
+    ))}
+    {cluster.pair ? (
+      linked.includes(`${cluster.pair.source}>${cluster.pair.target}`) ? (
+        <Text size="small">{`Linked: ${cluster.pair.source} is a duplicate of ${cluster.pair.target}.`}</Text>
+      ) : pending === `${cluster.pair.source}>${cluster.pair.target}` ? (
+        <Stack space="space.050">
+          <Text size="small">
+            Link <Strong>{cluster.pair.source}</Strong> as a duplicate of <Strong>{cluster.pair.target}</Strong>?
+          </Text>
+          <Inline space="space.100">
+            <Button appearance="primary" isDisabled={busy} onClick={() => onConfirm(cluster.pair)}>
+              Confirm link
+            </Button>
+            <Button appearance="subtle" isDisabled={busy} onClick={onCancel}>Cancel</Button>
+          </Inline>
+        </Stack>
+      ) : (
+        <Button appearance="subtle" isDisabled={busy} onClick={() => onLink(cluster.pair)}>
+          {`Link ${cluster.pair.source} as a duplicate of ${cluster.pair.target}`}
+        </Button>
+      )
+    ) : null}
+  </Box>
+);
+
+const ProjectRadar = ({ projectKey }) => {
+  const [state, setState] = useState({ status: 'loading' });
+  const [pending, setPending] = useState(null);
+  const [linked, setLinked] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  const load = useCallback(async () => {
+    setState({ status: 'loading' });
+    try {
+      const data = await invoke('getProjectClusters');
+      setState({ status: 'ready', data });
+    } catch (err) {
+      setState({ status: 'error', message: String(err && err.message ? err.message : err) });
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const confirm = useCallback(async (pair) => {
+    setBusy(true);
+    try {
+      const result = await invoke('linkDuplicateInProject', {
+        sourceKey: pair.source,
+        targetKey: pair.target,
+        confirmed: true,
+      });
+      if (result && result.status === 'linked') {
+        setLinked((keys) => [...keys, `${pair.source}>${pair.target}`]);
+        setNotice({ appearance: 'success', text: result.text });
+      } else {
+        setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was linked.' });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setPending(null);
+      setBusy(false);
+    }
+  }, []);
+
+  if (state.status === 'loading') {
+    return (
+      <Stack space="space.100">
+        <Spinner size="medium" />
+        <Text>Looking for groups of similar issues in this project...</Text>
+      </Stack>
+    );
+  }
+
+  if (state.status === 'error') {
+    return (
+      <SectionMessage appearance="error" title="Could not scan">
+        <Text>{state.message}</Text>
+      </SectionMessage>
+    );
+  }
+
+  const { data } = state;
+  if (data.error) {
+    return (
+      <SectionMessage appearance="warning" title="Nothing to scan">
+        <Text>{data.error}</Text>
+      </SectionMessage>
+    );
+  }
+
+  return (
+    <Stack space="space.200">
+      <Heading size="medium">Duplicate Radar</Heading>
+      <Text>
+        {data.clusters.length
+          ? `${data.clusters.length} ${data.clusters.length === 1 ? 'group' : 'groups'} of issues that look like each other, in ${data.projectKey}.`
+          : `No two issues in ${data.projectKey} look like each other right now.`}
+      </Text>
+      <Text size="small">
+        {`Scanned the ${data.scanned} most recent issues of this project, not its whole history. Matching is lexical: shared words, not meaning.`}
+      </Text>
+      {notice ? (
+        <SectionMessage appearance={notice.appearance} title={notice.appearance === 'success' ? 'Linked' : 'Not linked'}>
+          <Text>{notice.text}</Text>
+        </SectionMessage>
+      ) : null}
+      {data.clusters.map((cluster) => (
+        <ClusterCard
+          key={cluster.members.map((m) => m.key).join('-')}
+          cluster={cluster}
+          pending={pending}
+          linked={linked}
+          busy={busy}
+          onLink={(pair) => setPending(`${pair.source}>${pair.target}`)}
+          onCancel={() => setPending(null)}
+          onConfirm={confirm}
+        />
+      ))}
+      <Button appearance="subtle" onClick={load}>Rescan</Button>
+    </Stack>
+  );
+};
+
+// One resource serves both modules: the issue panel and the project page.
+const Root = () => {
+  const [extension, setExtension] = useState(null);
+
+  useEffect(() => {
+    view
+      .getContext()
+      .then((context) => setExtension((context && context.extension) || {}))
+      .catch(() => setExtension({}));
+  }, []);
+
+  if (!extension) {
+    return <Spinner size="medium" />;
+  }
+  if (extension.project && extension.project.key) {
+    return <ProjectRadar projectKey={extension.project.key} />;
+  }
+  return <App />;
+};
+
+ForgeReconciler.render(<Root />);
+

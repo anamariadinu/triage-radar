@@ -1,6 +1,7 @@
 import ResolverModule from '@forge/resolver';
 import apiModule from '@forge/api';
-import { scanIssue } from './lib/scan.js';
+import { scanIssue, scanProject } from './lib/scan.js';
+import { clusterIssues } from './lib/clusters.js';
 import { runTool, runLinkTool } from './lib/tool.js';
 import { linkAsDuplicate } from './lib/link.js';
 
@@ -73,6 +74,39 @@ resolver.define('linkDuplicate', async (req) => {
     jiraGet,
     jiraPost,
     issueKey,
+    targetKey: payload.targetKey,
+    confirmed: true,
+  });
+});
+
+// Project page: the same engine, run across the whole project instead of one issue.
+resolver.define('getProjectClusters', async (req) => {
+  const projectKey =
+    req && req.context && req.context.extension && req.context.extension.project
+      ? req.context.extension.project.key
+      : null;
+  const scan = await scanProject({ jiraGet, projectKey });
+  if (scan.error) return scan;
+  const { clusters, pairs, threshold } = clusterIssues(scan.issues);
+  return {
+    projectKey: scan.projectKey,
+    scanned: scan.scanned,
+    pairs,
+    threshold: Math.round(threshold * 100),
+    clusters,
+  };
+});
+
+// The project page writes through the same guarded path as the panel.
+resolver.define('linkDuplicateInProject', async (req) => {
+  const payload = (req && req.payload) || {};
+  if (payload.confirmed !== true) {
+    return { status: 'needs_confirmation', wrote: false, text: 'Nothing is linked until you confirm on the page.' };
+  }
+  return linkAsDuplicate({
+    jiraGet,
+    jiraPost,
+    issueKey: payload.sourceKey,
     targetKey: payload.targetKey,
     confirmed: true,
   });
