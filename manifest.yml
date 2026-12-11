@@ -34,6 +34,17 @@ modules:
           required: false
           description: How many matches to return, between 1 and 10. Defaults to 5.
 
+  jira:issueContext:
+    - key: triage-radar-context
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Triage Radar
+      label: Triage Radar
+      description: Issues in this project that look like this one, with the score and the shared words.
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
   jira:issuePanel:
     - key: triage-radar-panel
       resource: main
