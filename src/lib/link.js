@@ -127,6 +127,21 @@ export async function linkAsDuplicate({ jiraGet, jiraPost, issueKey, targetKey, 
   if (proposal.status !== 'needs_confirmation') return proposal;
   if (confirmed !== true) return proposal;
 
+  return writeDuplicateLink({
+    jiraGet,
+    jiraPost,
+    issueKey: proposal.issueKey,
+    targetKey: proposal.targetKey,
+    score: proposal.score,
+    extra: proposal,
+  });
+}
+
+/**
+ * The write itself. Callers must have checked the pair first: the panel through
+ * proposeLink, the project page through its own project-wide scan.
+ */
+export async function writeDuplicateLink({ jiraGet, jiraPost, issueKey, targetKey, score, extra }) {
   let typeName = LINK_TYPE_FALLBACK;
   try {
     const types = await jiraGet(LINK_TYPE_PATH);
@@ -136,21 +151,22 @@ export async function linkAsDuplicate({ jiraGet, jiraPost, issueKey, targetKey, 
     typeName = LINK_TYPE_FALLBACK;
   }
 
-  const body = buildLinkBody({ issueKey: proposal.issueKey, targetKey: proposal.targetKey, typeName });
+  const body = buildLinkBody({ issueKey, targetKey, typeName });
   try {
     await jiraPost(LINK_PATH, body);
   } catch (err) {
     const error = `Jira refused the link: ${message(err)}`;
-    return { ...proposal, status: 'error', wrote: false, error, text: error };
+    return { ...(extra || {}), status: 'error', wrote: false, issueKey, targetKey, error, text: error };
   }
 
   return {
+    ...(extra || {}),
     status: 'linked',
     wrote: true,
-    issueKey: proposal.issueKey,
-    targetKey: proposal.targetKey,
-    score: proposal.score,
+    issueKey,
+    targetKey,
+    score,
     linkType: typeName,
-    text: `${proposal.issueKey} is now linked as a duplicate of ${proposal.targetKey} (${proposal.score}% match, type "${typeName}").`,
+    text: `${issueKey} is now linked as a duplicate of ${targetKey} (${score}% match, type "${typeName}").`,
   };
 }

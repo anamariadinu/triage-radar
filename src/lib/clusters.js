@@ -45,11 +45,16 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
     const other = byKey.get(mine.key);
     const newer = timeOf(issue) >= timeOf(other) ? issue : other;
     const older = newer === issue ? other : issue;
+    // mine.onlyHere belongs to `issue`, mine.onlyThere to its neighbour; keep them
+    // attached to the right side after the newer/older swap.
+    const issueFirst = newer.key === issue.key;
     edges.push({
       source: newer.key,
       target: older.key,
       score: mine.score,
       sharedTerms: mine.sharedTerms || [],
+      onlySource: (issueFirst ? mine.onlyHere : mine.onlyThere) || [],
+      onlyTarget: (issueFirst ? mine.onlyThere : mine.onlyHere) || [],
     });
   }
 
@@ -57,6 +62,7 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
     size: 2,
     bestScore: Math.round(edge.score * 100),
     sharedTerms: edge.sharedTerms,
+    onlyIn: { source: edge.onlySource, target: edge.onlyTarget },
     pair: { source: edge.source, target: edge.target },
     members: [edge.source, edge.target]
       .map((key) => ({
@@ -69,4 +75,15 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
 
   clusters.sort((a, b) => b.bestScore - a.bestScore || a.pair.source.localeCompare(b.pair.source));
   return { clusters, pairs: edges.length, threshold };
+}
+
+/** The group whose pair is exactly these two issues, if the project scan found one. */
+export function findPair(clusters, sourceKey, targetKey) {
+  const source = String(sourceKey || '').trim().toUpperCase();
+  const target = String(targetKey || '').trim().toUpperCase();
+  for (const cluster of clusters || []) {
+    if (!cluster || !cluster.pair) continue;
+    if (cluster.pair.source === source && cluster.pair.target === target) return cluster;
+  }
+  return null;
 }

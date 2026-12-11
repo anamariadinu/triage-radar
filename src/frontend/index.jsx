@@ -16,6 +16,11 @@ const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfir
     {match.sharedTerms && match.sharedTerms.length ? (
       <Text size="small">shared: {match.sharedTerms.join(', ')}</Text>
     ) : null}
+    {(match.onlyHere && match.onlyHere.length) || (match.onlyThere && match.onlyThere.length) ? (
+      <Text size="small">
+        {`only in ${issueKey}: ${(match.onlyHere || []).join(', ') || 'nothing'} · only in ${match.key}: ${(match.onlyThere || []).join(', ') || 'nothing'}`}
+      </Text>
+    ) : null}
 
     {linked.includes(match.key) ? (
       <Text size="small">Linked as a duplicate.</Text>
@@ -155,6 +160,12 @@ const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfi
         <Link href={`/browse/${member.key}`} openNewTab>{member.key}</Link>
         <Text size="small">{`${member.score}%`}</Text>
         <Text size="small">{member.summary}</Text>
+        {(() => {
+          const only = cluster.onlyIn
+            ? cluster.onlyIn[cluster.pair && member.key === cluster.pair.source ? 'source' : 'target']
+            : [];
+          return only && only.length ? <Text size="small">{`only in ${member.key}: ${only.join(', ')}`}</Text> : null;
+        })()}
       </Inline>
     ))}
     {cluster.pair ? (

@@ -1,9 +1,7 @@
 import ResolverModule from '@forge/resolver';
 import apiModule from '@forge/api';
-import { scanIssue, scanProject } from './lib/scan.js';
-import { clusterIssues } from './lib/clusters.js';
 import { runTool, runLinkTool } from './lib/tool.js';
-import { linkAsDuplicate } from './lib/link.js';
+import { createResolvers } from './lib/resolvers.js';
 
 // Forge bundles these packages as CommonJS. Depending on how the bundle is
 // produced, the default import can arrive as the constructor itself or as a
@@ -28,8 +26,20 @@ function toRoute(path) {
 
 const resolver = new Resolver();
 
+// Reads run as the app: it has to see the whole project, not only what the person
+// browsed. The one write runs as the person who pressed the button, so Jira records
+// who linked it and the person's own permission is the one that counts.
+async function jiraGet(path) {
+  const res = await api.asApp().requestJira(toRoute(path), { headers: { Accept: 'application/json' } });
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Jira request failed (${res.status}): ${body.slice(0, 300)}`);
+  }
+  return res.json();
+}
+
 async function jiraPost(path, body) {
-  const res = await api.asApp().requestJira(toRoute(path), {
+  const res = await api.asUser().requestJira(toRoute(path), {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -41,82 +51,8 @@ async function jiraPost(path, body) {
   return res;
 }
 
-async function jiraGet(path) {
-  const res = await api.asApp().requestJira(toRoute(path), { headers: { Accept: 'application/json' } });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Jira request failed (${res.status}): ${body.slice(0, 300)}`);
-  }
-  return res.json();
-}
-
-// Jira issue panel.
-resolver.define('getSimilar', async (req) => {
-  const issueKey =
-    req && req.context && req.context.extension && req.context.extension.issue
-      ? req.context.extension.issue.key
-      : null;
-  return scanIssue({ jiraGet, issueKey });
-});
-
-// The only write path in the app: a person pressed the confirm button in the panel.
-// `confirmed` has to be true, and the pair has to be one the scan ranked.
-resolver.define('linkDuplicate', async (req) => {
-  const issueKey =
-    req && req.context && req.context.extension && req.context.extension.issue
-      ? req.context.extension.issue.key
-      : null;
-  const payload = (req && req.payload) || {};
-  if (payload.confirmed !== true) {
-    return { status: 'needs_confirmation', wrote: false, text: 'Nothing is linked until you confirm in the panel.' };
-  }
-  return linkAsDuplicate({
-    jiraGet,
-    jiraPost,
-    issueKey,
-    targetKey: payload.targetKey,
-    confirmed: true,
-  });
-});
-
-// Project page: the same engine, run across the whole project instead of one issue.
-resolver.define('getProjectClusters', async (req) => {
-  const projectKey =
-    req && req.context && req.context.extension && req.context.extension.project
-      ? req.context.extension.project.key
-      : null;
-  const scan = await scanProject({ jiraGet, projectKey });
-  if (scan.error) return scan;
-  const started = Date.now();
-  const { clusters, pairs, threshold } = clusterIssues(scan.issues);
-  return {
-    projectKey: scan.projectKey,
-    scanned: scan.scanned,
-    capped: scan.capped,
-    stoppedBy: scan.stoppedBy || null,
-    pages: scan.pages,
-    scanMs: scan.ms,
-    matchMs: Date.now() - started,
-    pairs,
-    threshold: Math.round(threshold * 100),
-    clusters,
-  };
-});
-
-// The project page writes through the same guarded path as the panel.
-resolver.define('linkDuplicateInProject', async (req) => {
-  const payload = (req && req.payload) || {};
-  if (payload.confirmed !== true) {
-    return { status: 'needs_confirmation', wrote: false, text: 'Nothing is linked until you confirm on the page.' };
-  }
-  return linkAsDuplicate({
-    jiraGet,
-    jiraPost,
-    issueKey: payload.sourceKey,
-    targetKey: payload.targetKey,
-    confirmed: true,
-  });
-});
+const resolvers = createResolvers({ jiraGet, jiraPost });
+for (const [name, fn] of Object.entries(resolvers)) resolver.define(name, fn);
 
 export const handler = resolver.getDefinitions();
 
@@ -125,7 +61,7 @@ export async function findDuplicateIssues(payload) {
   return runTool({ jiraGet, payload });
 }
 
-// MCP tool: proposes the link and stops. The write happens in the panel.
+// MCP tool: proposes the link and stops. The write happens in the panel or on the page.
 export async function linkDuplicateIssues(payload) {
   return runLinkTool({ jiraGet, payload });
 }

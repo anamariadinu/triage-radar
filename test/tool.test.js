@@ -54,7 +54,7 @@ test('limit is clamped to 1..10', async () => {
     return { issues: [] };
   };
   await runTool({ jiraGet, payload: { issueKey: 'PAY-42', limit: 999 } });
-  assert.ok(calls[1].includes('maxResults=50'));
+  assert.ok(calls[1].includes('maxResults=100')); // first page of the panel's 300-issue window
   const out = await runTool({ jiraGet, payload: { issueKey: 'PAY-42', limit: 3 } });
   assert.equal(out.scanned, 0);
 });

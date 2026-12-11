@@ -27,7 +27,9 @@ export function buildToolResult(result) {
       if (m.status) bits.push(m.status);
       if (m.ageDays !== null && m.ageDays !== undefined) bits.push(`open ${m.ageDays}d`);
       const shared = m.sharedTerms && m.sharedTerms.length ? ` [shared: ${m.sharedTerms.join(', ')}]` : '';
-      lines.push(`- ${m.key} (${bits.join(', ')}): ${m.summary}${shared}`);
+      const here = m.onlyHere && m.onlyHere.length ? ` [only in ${issueKey}: ${m.onlyHere.join(', ')}]` : '';
+      const there = m.onlyThere && m.onlyThere.length ? ` [only in ${m.key}: ${m.onlyThere.join(', ')}]` : '';
+      lines.push(`- ${m.key} (${bits.join(', ')}): ${m.summary}${shared}${here}${there}`);
     }
     lines.push('Similarity is computed from the issue text; scores are relative within this project.');
   }

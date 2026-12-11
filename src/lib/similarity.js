@@ -121,11 +121,22 @@ export function rankSimilar(target, candidates, { limit = 5, minScore = 0.05 } =
       const cw = weights(docs[i], idf);
       let dot = 0;
       for (const [t, v] of cw) if (tw.has(t)) dot += v * tw.get(t);
-      const sharedTerms = [...new Set(docs[i])]
+      const candidateSet = new Set(docs[i]);
+      const sharedTerms = [...candidateSet]
         .filter((t) => targetSet.has(t))
         .sort((a, b) => (cw.get(b) || 0) - (cw.get(a) || 0))
         .slice(0, 4);
-      return { ...candidate, score: dot, sharedTerms };
+      // The words that separate the two issues: what one says and the other does not.
+      // A person can decide in a second without opening both tickets.
+      const onlyHere = [...targetSet]
+        .filter((t) => !candidateSet.has(t))
+        .sort((a, b) => (tw.get(b) || 0) - (tw.get(a) || 0))
+        .slice(0, 3);
+      const onlyThere = [...candidateSet]
+        .filter((t) => !targetSet.has(t))
+        .sort((a, b) => (cw.get(b) || 0) - (cw.get(a) || 0))
+        .slice(0, 3);
+      return { ...candidate, score: dot, sharedTerms, onlyHere, onlyThere };
     })
     .filter((c) => c.score >= minScore)
     .sort((a, b) => b.score - a.score)
@@ -186,11 +197,20 @@ export function closestMatches(issues) {
     }
     if (bestIndex >= 0) {
       const candidateWeights = vectors[bestIndex];
-      const sharedTerms = [...new Set(docs[bestIndex])]
+      const candidateSet = new Set(docs[bestIndex]);
+      const sharedTerms = [...candidateSet]
         .filter((t) => vectors[i].has(t))
         .sort((a, b) => (candidateWeights.get(b) || 0) - (candidateWeights.get(a) || 0))
         .slice(0, 4);
-      best[i] = { index: bestIndex, key: list[bestIndex].key, score: bestScore, sharedTerms };
+      const onlyHere = [...new Set(docs[i])]
+        .filter((t) => !candidateSet.has(t))
+        .sort((a, b) => (vectors[i].get(b) || 0) - (vectors[i].get(a) || 0))
+        .slice(0, 3);
+      const onlyThere = [...candidateSet]
+        .filter((t) => !vectors[i].has(t))
+        .sort((a, b) => (candidateWeights.get(b) || 0) - (candidateWeights.get(a) || 0))
+        .slice(0, 3);
+      best[i] = { index: bestIndex, key: list[bestIndex].key, score: bestScore, sharedTerms, onlyHere, onlyThere };
     }
     for (const j of touched) acc[j] = 0;
   }
