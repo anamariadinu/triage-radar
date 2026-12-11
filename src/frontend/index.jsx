@@ -252,7 +252,6 @@ const ProjectRadar = ({ projectKey }) => {
 
   return (
     <Stack space="space.200">
-      <Heading size="medium">Duplicate Radar</Heading>
       <Text>
         {data.clusters.length
           ? `${data.clusters.length} ${data.clusters.length === 1 ? 'group' : 'groups'} of issues that look like each other, in ${data.projectKey}.`
