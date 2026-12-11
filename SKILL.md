@@ -24,7 +24,7 @@ reading the summaries) confirms.
 
 ## The tool
 
-`find_duplicate_issues`
+`find-duplicate-issues`
 
 | Input | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ reading the summaries) confirms.
 Example result text:
 
 ```
-3 likely duplicates of PAY-42, out of the 50 most recent issues in PAY:
+3 likely duplicates of PAY-42, out of the 300 most recent issues in PAY:
 - PAY-7 (62% match, In Progress, open 21d): PayPal payment fails at checkout with server error [shared: checkout, payment, paypal]
 - PAY-91 (31% match, To Do, open 4d): Checkout hangs for PayPal buyers [shared: checkout, paypal]
 - PAY-12 (14% match, Done, open 96d): Payment step timeout on mobile [shared: payment]
@@ -50,13 +50,15 @@ is usually just shared vocabulary.
 
 ## Limits worth knowing
 
-- It scans the most recent 50 issues in the issue's project. Very old duplicates can fall
+- It scans the most recent 300 issues in the issue's project. Very old duplicates can fall
   outside that window.
 - Matching is lexical. A duplicate written in different words ("killed" vs "terminated")
   can be missed; this is the price of a deterministic, explainable score.
-- Read-only. It never edits, links or transitions anything.
+- `find-duplicate-issues` is read-only. The app's other tool, `link-duplicate-issues`, only
+  stages a duplicate link: the write happens when a person confirms it in the Jira panel or
+  on the Duplicate Radar page. An agent cannot link anything on its own.
 
 ## Source
 
 MIT licensed. `src/lib/similarity.js` (scoring), `src/lib/scan.js` (Jira reads),
-`src/lib/tool.js` (tool result shape), `test/` (17 tests, `npm test`).
+`src/lib/tool.js` (tool result shape), `test/` (71 tests, `npm test`).

@@ -1,7 +1,7 @@
 // The resolver bodies, with Jira injected, so the guards in front of the only write
 // in the app can be tested without Forge and without a Jira site.
 import { scanIssue, scanProject } from './scan.js';
-import { clusterIssues, findPair, CLUSTER_THRESHOLD } from './clusters.js';
+import { clusterIssues, findPair, CLUSTER_THRESHOLD, STRONG_MERGE } from './clusters.js';
 import { linkAsDuplicate, validateLinkRequest, writeDuplicateLink } from './link.js';
 import { cacheKey } from './cache.js';
 
@@ -34,6 +34,7 @@ export function createResolvers({ jiraGet, jiraPost, cache = null }) {
       matchMs: Date.now() - started,
       pairs,
       threshold: Math.round(threshold * 100),
+      strongThreshold: Math.round(STRONG_MERGE * 100),
       clusters,
     };
     if (cache) await cache.set(key, result);

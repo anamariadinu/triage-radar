@@ -4,6 +4,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, view } from '@forge/bridge';
 import { pickView } from '../lib/view.js';
+import { rankSimilar } from '../lib/similarity.js';
 
 // Colour rule, the same in the panel and on the page:
 // green = already linked, yellow = a person still has to confirm, red = clearly different.
@@ -161,8 +162,9 @@ const App = () => {
   );
 };
 
-// Project page: the same engine, grouped. Every number here comes from the same scorer
-// the issue panel uses, run over the project's 50 most recent issues.
+// Project page: the same engine, grouped. Every number here comes from the same scorer the
+// issue panel uses, run over the project's issues page by page, up to MAX_PROJECT_ISSUES
+// (1000) or the time budget, whichever comes first. The page says how far it got.
 const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm, threshold }) => (
   <Box padding="space.200">
     <Inline space="space.100" alignBlock="center">
@@ -216,14 +218,24 @@ const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfi
 
 // A project with nothing in it yet still has to show what the app does. This is a fixed
 // example, labelled as one: no fake issues in their project, no writes, nothing hidden.
-const SAMPLE = {
+// The score and the words are not typed in here: they come from the same engine, run on the
+// two sample summaries, so the example cannot drift away from what the app actually does.
+const SAMPLE_TEXTS = {
   a: { key: 'SAMPLE-1', summary: 'Login fails after deploy on the checkout page' },
   b: { key: 'SAMPLE-2', summary: 'Login broken after the deploy, checkout page affected' },
-  score: 78,
-  shared: ['login', 'deploy', 'checkout', 'page'],
-  onlyA: ['fail'],
-  onlyB: ['broken', 'affect'],
 };
+
+const SAMPLE = (() => {
+  const [match] = rankSimilar(SAMPLE_TEXTS.a, [SAMPLE_TEXTS.b], { limit: 1, minScore: 0 });
+  return {
+    a: SAMPLE_TEXTS.a,
+    b: SAMPLE_TEXTS.b,
+    score: Math.round((match ? match.score : 0) * 100),
+    shared: (match && match.sharedTerms) || [],
+    onlyA: (match && match.onlyHere) || [],
+    onlyB: (match && match.onlyThere) || [],
+  };
+})();
 
 const EmptyProject = () => {
   const [showSample, setShowSample] = useState(false);
@@ -350,7 +362,7 @@ const ProjectRadar = ({ projectKey }) => {
         {`Matching is lexical: shared words, not meaning.`}
       </Text>
       <Text size="small">
-        {`Issues land in the same group when their text scores at least ${data.threshold}%. Two tickets that read the same but name a different product, person or place are kept apart.`}
+        {`Issues land in the same group when each is the other's closest match and they score at least ${data.threshold}%, or when any two of them score at least ${data.strongThreshold || 65}%. Two tickets that read the same but name a different product, person or place are kept apart.`}
       </Text>
       {notice ? (
         <SectionMessage appearance={notice.appearance} title={notice.appearance === 'success' ? 'Linked' : 'Not linked'}>

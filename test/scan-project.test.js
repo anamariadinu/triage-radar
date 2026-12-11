@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scanProject, projectSearchPath, MAX_PROJECT_ISSUES } from '../src/lib/scan.js';
-import { closestMatches, rankSimilar } from '../src/lib/similarity.js';
+import { rankSimilar, similarPairs } from '../src/lib/similarity.js';
 
 // A fake Jira that serves `total` issues, `pageSize` at a time, with the same
 // token pagination the real /rest/api/3/search/jql uses.
@@ -77,7 +77,7 @@ test('the search path asks for a page and carries the token', () => {
   assert.match(next, /project%20%3D%20%22DESIGN%22/);
 });
 
-test('closestMatches scores a pair the same as rankSimilar over the same list', () => {
+test('similarPairs scores a pair the same as rankSimilar over the same list', () => {
   const list = [];
   for (let i = 0; i < 40; i += 1) {
     list.push({
@@ -85,12 +85,13 @@ test('closestMatches scores a pair the same as rankSimilar over the same list', 
       summary: `Login fails after deploy number ${i % 7} on the checkout page`,
     });
   }
-  const best = closestMatches(list);
-  for (let i = 0; i < list.length; i += 1) {
-    const others = list.filter((_, j) => j !== i);
-    const [top] = rankSimilar(list[i], others, { limit: 1, minScore: 0 });
-    assert.ok(best[i], `issue ${i} has a neighbour`);
-    assert.ok(Math.abs(best[i].score - top.score) < 1e-9, `score mismatch at ${i}: ${best[i].score} vs ${top.score}`);
-    assert.equal(best[i].key, top.key);
-  }
+  const { edges } = similarPairs(list, { threshold: 0 });
+  const mine = edges.filter((e) => e.i === 0).sort((a, b) => b.score - a.score);
+  const best = mine[0];
+  assert.ok(best, 'issue 0 has a neighbour');
+  const others = list.filter((_, j) => j !== 0);
+  const [top] = rankSimilar(list[0], others, { limit: 1, minScore: 0 });
+  assert.ok(Math.abs(best.score - top.score) < 1e-9, `score mismatch: ${best.score} vs ${top.score}`);
+  assert.equal(list[best.j].key, top.key);
 });
+

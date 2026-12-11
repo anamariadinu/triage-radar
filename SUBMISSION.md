@@ -10,7 +10,7 @@ Form-ready copy. Everything here is in English, as the rules require.
 | Bonus prize | Best app with Atlassian MCP |
 | Demo video (YouTube, public) | https://youtu.be/UA9vyWDmCv0 |
 | Source code (public) | https://github.com/anamariadinu/triage-radar |
-| Install link for judges | (installation link: see the Devpost submission page) |
+| Install link for judges | None: the app runs on one Jira Cloud site for the demo, and there is no public install link in this repository. Deploy from source with the Forge CLI (README.md) to run it yourself. |
 | Built with | Forge, Node.js 22, Rovo MCP module, Jira REST API v3, UI Kit, node:test |
 
 ## What it does
@@ -18,14 +18,17 @@ Form-ready copy. Everything here is in English, as the rules require.
 Triage Radar is a Forge app that answers one question well: which issues in this
 project already look like this one?
 
-It exposes a single MCP tool, `find-duplicate-issues`. Give it a Jira issue key and it
+It ships two tools, `find-duplicate-issues` and `link-duplicate-issues`; the first is the one
+Rovo calls in the demo, and the second only stages a link for a person to confirm. Give it a
+Jira issue key and it
 returns the issues in the same project that most resemble it, ranked, each with its
 score and the exact words the two issues share. Ask Rovo "find duplicates for DESIGN-8"
 and the agent calls the tool and answers with named issues and a reason instead of a
 guess.
 
 The same engine backs a Jira issue panel, so a person triaging by hand sees the
-identical ranking on the issue they are reading.
+identical ranking on the issue they are reading, and a Duplicate Radar project page groups
+that ranking across the whole project with the same shared words as evidence.
 
 Real output from the demo project, untouched:
 
@@ -66,23 +69,27 @@ detection is exactly the kind of task where "it looked plausible" is the failure
   it and what to pass.
 - `jira:issuePanel` module sharing the same scan engine for the human view.
 - `app.rovo` metadata (`tag`, `description`, `keywords`) in the manifest.
-- 31 tests over the engine, the Jira layer, the link rules and both tool contracts. `npm test` needs no
-  Atlassian account and no network.
+- 71 tests over the engine, the Jira layer, the link rules, the grouping rules and both tool
+  contracts. `npm test` needs no Atlassian account and no network.
 - An open-source `SKILL.md` so the tool can be handed to any MCP-capable agent with the
   guidance it needs to use the score honestly.
 
 ## How the project meets the main technology requirement
 
 The project is built on Atlassian Forge and integrates with Jira. It declares the
-`rovo:mcp` module, so the duplicate scan is exposed as a tool through the Atlassian MCP
-server and can be called by Rovo and by any MCP-capable client. It also ships a
-`jira:issuePanel` module, so the same capability is available inside the Jira issue
-view. It is deployed to the production environment, installed on a Jira Cloud site, and was
-verified end to end in a Rovo agent chat before recording the demo.
+`rovo:mcp` module and two `action` modules, so the scan is described to Rovo as a tool with
+declared inputs, and a Rovo Studio agent with the tool attached calls it and answers from our
+own JSON. That agent is the route the demo uses. The external MCP route, where a third-party
+MCP client connects to the app through the Atlassian MCP server, is **not enabled on the demo
+site**: the OAuth callback is not accepted there, so we do not claim it works.
+
+It also ships `jira:issuePanel` and `jira:projectPage` modules, so the same engine is
+available inside the Jira issue view and as a project-wide grouped view. It is deployed to
+the production environment, installed on a Jira Cloud site, and was verified end to end in a
+Rovo Studio agent chat before recording the demo.
 
 ## What's next
 
-- Scan window beyond the 50 most recent issues, with paging.
 - Learn from which suggestions people actually confirm, and rank by that next time.
 - Hybrid scoring: lexical first, embeddings only for the top few candidates.
 
@@ -90,5 +97,5 @@ verified end to end in a Rovo agent chat before recording the demo.
 
 - Source code: https://github.com/anamariadinu/triage-radar
 - Demo video: https://youtu.be/UA9vyWDmCv0
-- Install link for judges: (installation link: see the Devpost submission page)
+- Install link for judges: none in this repository; deploy from source (README.md).
 - Judge instructions: `JUDGES.md` in this repository.

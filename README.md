@@ -2,7 +2,9 @@
 
 A Forge app for Jira Cloud that answers one question: **which issues in this project already look like this one?**
 
-It exposes two MCP tools through the Atlassian MCP server, so Rovo or any MCP-capable client can call them: `find-duplicate-issues` ranks the issues that look like this one, and `link-duplicate-issues` stages a duplicate link. A Jira issue panel shows the same ranking to a person, and the panel is the only place a link is written.
+It ships two tools, declared in the manifest: `find-duplicate-issues` ranks the issues that look like this one, and `link-duplicate-issues` stages a duplicate link without writing anything. A Jira issue panel shows the same ranking to the person reading the issue, and a Duplicate Radar project page shows it grouped across the whole project. The only write in the app is a duplicate link, and only after a person confirms it in the panel or on the page.
+
+How the tools are reached today: a Rovo Studio agent with both tools attached calls them, and that is what the demo shows. The `rovo:mcp` module is declared in the manifest, but the external MCP route is not enabled on the demo site, so this README does not claim it works.
 
 The score is TF-IDF cosine similarity computed inside the Forge function. No model call, no embeddings, no external service, no per-request cost. The same input always gives the same ranking, and every match carries the terms that produced it.
 
@@ -28,7 +30,7 @@ npm install
 npm test
 ```
 
-31 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules and the shape of both tool results.
+71 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules, the grouping rules and the shape of both tool results.
 
 ## Deploy and install
 
@@ -39,7 +41,7 @@ forge deploy --environment production
 forge install --site <your-site>.atlassian.net --product jira --environment production
 ```
 
-The app asks for `read:jira-work` and `write:jira-work`. The scan never writes. The only write is a duplicate link, and only when a person presses the confirm button in the issue panel.
+The app asks for `read:jira-work` and `write:jira-work`: reads run as the app, and the one write runs as the person who pressed confirm. The scan never writes. The only write is a duplicate link, and only when a person presses the confirm button in the issue panel or on the Duplicate Radar page.
 
 ## Linking as a duplicate
 
@@ -47,18 +49,18 @@ The app asks for `read:jira-work` and `write:jira-work`. The scan never writes. 
 
 ## Layout
 
-- `manifest.yml` - `rovo:mcp` module with both tools, two `action` modules with declared inputs, `jira:issuePanel` module, two scopes.
+- `manifest.yml` - `rovo:mcp` module with both tools, two `action` modules with declared inputs, `jira:issuePanel`, `jira:issueContext` and `jira:projectPage` modules, two scopes.
 - `src/lib/similarity.js` - tokenizer, stopwords, IDF weighting, cosine ranking.
 - `src/lib/adf.js` - flattens Atlassian Document Format bodies to plain text.
 - `src/lib/scan.js` - the scan engine over Jira issues.
 - `src/lib/link.js` - duplicate link rules: validation, the ranked-pair guard, the Jira link payload.
 - `src/lib/tool.js` - shapes both tool results for an agent: text summary plus structured fields.
-- `src/frontend/index.jsx` - UI Kit 2 issue panel.
+- `src/frontend/index.jsx` - one UI Kit 2 resource serving both surfaces: the issue panel and the Duplicate Radar project page.
 - `test/` - unit tests.
 
 ## Status
 
-Deployed to the production environment and verified end to end in a Rovo agent chat. Not published to the Atlassian Marketplace.
+Deployed to the production environment, version 5.13.0, and verified end to end in a Rovo Studio agent chat. Not published to the Atlassian Marketplace. The `version` in `package.json` carries the same number today (5.13.0), but Forge increments its own counter on every deploy, so the two can drift: the Forge version is the one that matters.
 
 ## License
 
