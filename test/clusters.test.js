@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clusterIssues, CLUSTER_THRESHOLD } from '../src/lib/clusters.js';
+import { clusterIssues, CLUSTER_THRESHOLD, STRONG_MERGE } from '../src/lib/clusters.js';
 
 // The nine issues of the demo project, oldest first.
 const TITLES = {
@@ -85,4 +85,44 @@ test('the same input gives the same groups', () => {
   const b = clusterIssues(project);
   assert.deepEqual(a.clusters, b.clusters);
   assert.equal(a.pairs, b.pairs);
+});
+
+// A run of the same ticket written several ways is one group, not a scattering of pairs.
+const run = [
+  { key: 'R-1', summary: 'Login broken on the checkout page after the deploy' },
+  { key: 'R-2', summary: 'Login broken on checkout page after deploy' },
+  { key: 'R-3', summary: 'Login fails on the checkout page after deploy' },
+  { key: 'R-4', summary: 'Printer toner replacement schedule' },
+];
+
+test('a run of near-identical tickets becomes one group', () => {
+  const { clusters, groups } = clusterIssues(run);
+  assert.equal(groups, 1);
+  assert.equal(clusters[0].size, 3);
+  assert.deepEqual(clusters[0].members.map((m) => m.key).sort(), ['R-1', 'R-2', 'R-3']);
+  assert.ok(clusters[0].bestScore >= Math.round(STRONG_MERGE * 100));
+  assert.ok(clusters[0].edges.length >= 2, 'the group keeps the links inside it');
+});
+
+test('a template with a different product name is not a group', () => {
+  const templates = [
+    { key: 'T-1', summary: 'Confirm access to system and updated license for Adobe Creative Cloud' },
+    { key: 'T-2', summary: 'Confirm access to system and updated license for Slack' },
+    { key: 'T-3', summary: 'Confirm access to system and updated license for AWS' },
+    { key: 'T-4', summary: 'Confirm access to system and updated license for Adobe Creative Cloud' },
+  ];
+  const { clusters } = clusterIssues(templates);
+  assert.equal(clusters.length, 1, 'only the two identical tickets group');
+  assert.deepEqual(clusters[0].members.map((m) => m.key).sort(), ['T-1', 'T-4']);
+});
+
+test('a group keeps the pair a person would link and every link inside it', () => {
+  const { clusters } = clusterIssues(run);
+  const group = clusters[0];
+  assert.ok(group.pair.source && group.pair.target);
+  assert.notEqual(group.pair.source, group.pair.target);
+  for (const edge of group.edges) {
+    assert.ok(group.members.some((m) => m.key === edge.source));
+    assert.ok(group.members.some((m) => m.key === edge.target));
+  }
 });

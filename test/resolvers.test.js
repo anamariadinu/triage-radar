@@ -4,10 +4,12 @@ import { createResolvers } from '../src/lib/resolvers.js';
 import { PANEL_WINDOW } from '../src/lib/scan.js';
 
 // A tiny project where DESIGN-2 and DESIGN-1 are an obvious pair and DESIGN-3 is alone.
+// The pair has to be the same ticket written twice, not one template with a different
+// product name: those are deliberately kept apart.
 const ISSUES = [
   { key: 'DESIGN-3', summary: 'Printer toner replacement schedule', created: '2026-12-01T10:00:00.000Z' },
-  { key: 'DESIGN-1', summary: 'Confirm access to system and updated license for Slack', created: '2026-12-01T10:01:00.000Z' },
-  { key: 'DESIGN-2', summary: 'Confirm access to system and updated license for AWS', created: '2026-12-01T10:02:00.000Z' },
+  { key: 'DESIGN-1', summary: 'Login broken on the checkout page after the deploy', created: '2026-12-01T10:01:00.000Z' },
+  { key: 'DESIGN-2', summary: 'Login broken on checkout page after deploy', created: '2026-12-01T10:02:00.000Z' },
 ];
 
 function fakeJira({ issues = ISSUES, linkFails = false } = {}) {

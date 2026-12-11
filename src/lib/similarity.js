@@ -216,3 +216,77 @@ export function closestMatches(issues) {
   }
   return best;
 }
+
+
+/**
+ * Every pair of issues whose text scores at or above `threshold`.
+ *
+ * Same maths and same cost as closestMatches: one IDF over the list, cosine through an
+ * inverted index, so a 1000-issue project is walked once instead of n^2 times. The
+ * project page needs the whole edge list, not just each issue's best neighbour, because
+ * a group can be larger than a pair.
+ *
+ * @returns {{edges: Array<{i:number,j:number,score:number}>, docs: Array<Set<string>>, vectors: Array<Map<string,number>>, df: Map<string,number>}}
+ */
+export function similarPairs(issues, { threshold = 0.35 } = {}) {
+  const list = Array.isArray(issues) ? issues : [];
+  const n = list.length;
+  if (n < 2) return { edges: [], docs: [], df: new Map() };
+
+  const docs = list.map((issue) => tokenize(issueText(issue)));
+  const df = new Map();
+  for (const doc of docs) for (const t of new Set(doc)) df.set(t, (df.get(t) || 0) + 1);
+  const idf = (t) => Math.log((n + 1) / ((df.get(t) || 0) + 1)) + 1;
+  const vectors = docs.map((doc) => weights(doc, idf));
+
+  const postings = new Map();
+  vectors.forEach((vec, i) => {
+    for (const [t, w] of vec) {
+      const bucket = postings.get(t);
+      if (bucket) bucket.push([i, w]);
+      else postings.set(t, [[i, w]]);
+    }
+  });
+
+  const edges = [];
+  const acc = new Float64Array(n);
+  const touched = [];
+  for (let i = 0; i < n; i += 1) {
+    touched.length = 0;
+    for (const [t, w] of vectors[i]) {
+      const bucket = postings.get(t);
+      if (!bucket) continue;
+      for (let k = 0; k < bucket.length; k += 1) {
+        const j = bucket[k][0];
+        if (j <= i) continue;
+        if (acc[j] === 0) touched.push(j);
+        acc[j] += w * bucket[k][1];
+      }
+    }
+    for (const j of touched) {
+      if (acc[j] >= threshold) edges.push({ i, j, score: acc[j] });
+      acc[j] = 0;
+    }
+  }
+  edges.sort((a, b) => b.score - a.score);
+  return { edges, docs: docs.map((doc) => new Set(doc)), vectors, df };
+}
+
+/**
+ * The words an issue writes with a capital letter inside its text: names of products,
+ * people and places. The first word is skipped, because a sentence starts with a capital
+ * whether or not the word is a name. Used to keep two near-identical tickets apart when
+ * the only thing that differs is which product or person they name.
+ */
+export function properNouns(issue) {
+  const text = `${(issue && issue.summary) || ''} ${(issue && issue.description) || ''}`;
+  const words = text.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const out = new Set();
+  words.forEach((word, at) => {
+    if (at === 0 || word.length < 2) return;
+    if (word[0] !== word[0].toUpperCase() || word[0] === word[0].toLowerCase()) return;
+    const tokens = tokenize(word);
+    if (tokens.length) out.add(tokens[0]);
+  });
+  return out;
+}

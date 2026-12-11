@@ -166,14 +166,14 @@ const App = () => {
 const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm, threshold }) => (
   <Box padding="space.200">
     <Inline space="space.100" alignBlock="center">
-      <Strong>{`${cluster.size} issues`}</Strong>
+      <Strong>{cluster.size === 2 ? '2 issues, one pair' : `${cluster.size} issues in one group`}</Strong>
       <Text>{`\u00b7 best ${cluster.bestScore}% match`}</Text>
       <StatusTag alreadyLinked={cluster.alreadyLinked} score={cluster.bestScore} threshold={threshold} />
     </Inline>
     {cluster.sharedTerms && cluster.sharedTerms.length ? (
       <Text size="small">{`shared: ${cluster.sharedTerms.join(', ')}`}</Text>
     ) : null}
-    {cluster.members.map((member) => (
+    {cluster.members.slice(0, 10).map((member) => (
       <Inline key={member.key} space="space.100" alignBlock="center">
         <Link href={`/browse/${member.key}`} openNewTab>{member.key}</Link>
         <Text size="small">{`${member.score}%`}</Text>
@@ -186,6 +186,9 @@ const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfi
         })()}
       </Inline>
     ))}
+    {cluster.members.length > 10 ? (
+      <Text size="small">{`and ${cluster.members.length - 10} more issues in this group`}</Text>
+    ) : null}
     {cluster.pair ? (
       cluster.alreadyLinked || linked.includes(`${cluster.pair.source}>${cluster.pair.target}`) ? (
         <Text size="small">{`Linked: ${cluster.pair.source} is a duplicate of ${cluster.pair.target}.`}</Text>
@@ -347,7 +350,7 @@ const ProjectRadar = ({ projectKey }) => {
         {`Matching is lexical: shared words, not meaning.`}
       </Text>
       <Text size="small">
-        {`A pair is shown only when each issue is the other's closest match and they score at least ${data.threshold}%.`}
+        {`Issues land in the same group when their text scores at least ${data.threshold}%. Two tickets that read the same but name a different product, person or place are kept apart.`}
       </Text>
       {notice ? (
         <SectionMessage appearance={notice.appearance} title={notice.appearance === 'success' ? 'Linked' : 'Not linked'}>
