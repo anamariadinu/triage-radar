@@ -260,6 +260,9 @@ const ProjectRadar = ({ projectKey }) => {
       <Text size="small">
         {`Scanned the ${data.scanned} most recent issues of this project, not its whole history. Matching is lexical: shared words, not meaning.`}
       </Text>
+      <Text size="small">
+        {`A pair is shown only when each issue is the other's closest match and they score at least ${data.threshold}%.`}
+      </Text>
       {notice ? (
         <SectionMessage appearance={notice.appearance} title={notice.appearance === 'success' ? 'Linked' : 'Not linked'}>
           <Text>{notice.text}</Text>
