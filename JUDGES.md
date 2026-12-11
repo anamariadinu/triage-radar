@@ -11,7 +11,7 @@ same ranking to a person.
   site.
 - Verified end to end: in a Rovo agent chat, the tool was called with `DESIGN-8` and
   returned our own JSON (5 ranked matches, scores 50 / 30 / 20 / 17 / 17).
-- 17 tests pass locally with no Atlassian account (`npm test`).
+- 31 tests pass locally with no Atlassian account (`npm test`).
 - Distribution is set to "Sharing with anyone" in the developer console, with a public
   privacy policy URL, so the installation link works for any Jira Cloud site.
 - Not published to the Atlassian Marketplace.
@@ -22,7 +22,7 @@ The source is not published in a public repository for this submission. The 17 o
 tests (`npm install && npm test`, Node 22+) need no network and no Atlassian account; they
 cover the similarity engine, the Jira read layer and the tool result contract.
 
-17 tests, Node 22+. They cover the similarity engine, the Jira read layer (against a
+31 tests, Node 22+. They cover the similarity engine, the Jira read layer (against a
 fake Jira) and the exact shape of the tool result an agent receives. No network, no
 account, no Forge CLI.
 
@@ -60,6 +60,6 @@ account, no Forge CLI.
 
 - It scans the 50 most recent issues in the same project (open and closed), not the whole
   site.
-- It is read-only: it never links, transitions or edits an issue.
+- The scan never writes. The one write is a duplicate link, and only after a person confirms it in the panel.
 - It compares text only. Two issues about the same thing written in different words will
   score lower than they deserve; that is the trade for a ranking you can explain.
