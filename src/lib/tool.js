@@ -1,5 +1,4 @@
 import { scanIssue } from './scan.js';
-import { proposeLink } from './link.js';
 
 /**
  * Shape the scan result as an MCP tool result.
@@ -55,41 +54,5 @@ export async function runTool({ jiraGet, payload }) {
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     return buildToolResult({ error: `Could not scan ${issueKey}: ${message}` });
-  }
-}
-
-/**
- * Shape the link proposal as an MCP tool result. This tool never writes: the
- * result always carries wrote: false and tells the agent where a person confirms.
- */
-export function buildLinkToolResult(proposal) {
-  const p = proposal || {};
-  const result = {
-    status: p.status || 'error',
-    wrote: false,
-    issueKey: p.issueKey || null,
-    targetKey: p.targetKey || null,
-    score: typeof p.score === 'number' ? p.score : null,
-    sharedTerms: p.sharedTerms || [],
-    confirmInPanel: p.confirmInPanel || null,
-    text: p.text || 'Nothing to do.',
-  };
-  if (p.error) result.error = p.error;
-  return result;
-}
-
-/**
- * Run the link tool from an MCP payload. Never throws and never writes.
- */
-export async function runLinkTool({ jiraGet, payload }) {
-  const input = payload || {};
-  const issueKey = typeof input.issueKey === 'string' ? input.issueKey : '';
-  const targetKey = typeof input.targetKey === 'string' ? input.targetKey : '';
-  try {
-    const proposal = await proposeLink({ jiraGet, issueKey, targetKey });
-    return buildLinkToolResult(proposal);
-  } catch (err) {
-    const message = err && err.message ? err.message : String(err);
-    return buildLinkToolResult({ status: 'error', error: message, text: `Could not check the pair: ${message}` });
   }
 }

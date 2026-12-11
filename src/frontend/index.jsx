@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Text, Heading, Stack, Inline, Box, Badge, Lozenge, SectionMessage, Spinner, Link, Button, Strong,
+  Text, Heading, Stack, Inline, Box, Badge, Lozenge, SectionMessage, Spinner, Link, Button,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
-const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfirm }) => (
+const Row = ({ match }) => (
   <Box padding="space.100">
     <Inline space="space.100" alignBlock="center">
       <Link href={`/browse/${match.key}`} openNewTab>{match.key}</Link>
@@ -16,65 +16,19 @@ const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfir
     {match.sharedTerms && match.sharedTerms.length ? (
       <Text size="small">shared: {match.sharedTerms.join(', ')}</Text>
     ) : null}
-
-    {linked.includes(match.key) ? (
-      <Text size="small">Linked as a duplicate.</Text>
-    ) : pending === match.key ? (
-      <Stack space="space.050">
-        <Text size="small">
-          Link <Strong>{issueKey}</Strong> as a duplicate of <Strong>{match.key}</Strong>?
-        </Text>
-        <Inline space="space.100">
-          <Button appearance="primary" onClick={() => onConfirm(match.key)} isDisabled={busy}>
-            Confirm link
-          </Button>
-          <Button appearance="subtle" onClick={onCancel} isDisabled={busy}>
-            Cancel
-          </Button>
-        </Inline>
-      </Stack>
-    ) : (
-      <Button appearance="subtle" onClick={() => onAsk(match.key)} isDisabled={busy}>
-        Link as duplicate
-      </Button>
-    )}
   </Box>
 );
 
 const App = () => {
   const [state, setState] = useState({ status: 'loading' });
-  const [pending, setPending] = useState(null);
-  const [linked, setLinked] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
-    setNotice(null);
     try {
       const data = await invoke('getSimilar');
       setState({ status: 'ready', data });
     } catch (err) {
       setState({ status: 'error', message: String(err && err.message ? err.message : err) });
-    }
-  }, []);
-
-  const confirm = useCallback(async (targetKey) => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const result = await invoke('linkDuplicate', { targetKey, confirmed: true });
-      if (result && result.status === 'linked') {
-        setLinked((keys) => (keys.includes(targetKey) ? keys : [...keys, targetKey]));
-        setNotice({ appearance: 'success', text: result.text });
-      } else {
-        setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was linked.' });
-      }
-    } catch (err) {
-      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
-    } finally {
-      setPending(null);
-      setBusy(false);
     }
   }, []);
 
@@ -116,23 +70,8 @@ const App = () => {
           ? `${data.matches.length} likely duplicate or related issues, out of ${data.scanned} scanned in ${data.projectKey}.`
           : `No similar issue found in the ${data.scanned} most recent issues of ${data.projectKey}.`}
       </Text>
-      {notice ? (
-        <SectionMessage appearance={notice.appearance} title={notice.appearance === 'success' ? 'Linked' : 'Not linked'}>
-          <Text>{notice.text}</Text>
-        </SectionMessage>
-      ) : null}
       {data.matches.map((match) => (
-        <Row
-          key={match.key}
-          match={match}
-          issueKey={data.issueKey}
-          pending={pending}
-          linked={linked}
-          busy={busy}
-          onAsk={setPending}
-          onCancel={() => setPending(null)}
-          onConfirm={confirm}
-        />
+        <Row key={match.key} match={match} />
       ))}
       <Button appearance="subtle" onClick={load}>Rescan</Button>
     </Stack>
