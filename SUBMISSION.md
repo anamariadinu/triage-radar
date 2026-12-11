@@ -9,6 +9,7 @@ Form-ready copy. Everything here is in English, as the rules require.
 | Category | Apps for Software Teams |
 | Bonus prize | Best app with Atlassian MCP |
 | Demo video (YouTube, public) | https://youtu.be/UA9vyWDmCv0 |
+| Source code (public) | https://github.com/anamariadinu/triage-radar |
 | Install link for judges | (installation link: see the Devpost submission page) |
 | Built with | Forge, Node.js 22, Rovo MCP module, Jira REST API v3, UI Kit, node:test |
 
@@ -88,6 +89,7 @@ verified end to end in a Rovo agent chat before recording the demo.
 
 ## Links
 
+- Source code: https://github.com/anamariadinu/triage-radar
 - Demo video: https://youtu.be/UA9vyWDmCv0
 - Install link for judges: (installation link: see the Devpost submission page)
 - Judge instructions: `JUDGES.md` in this repository.
