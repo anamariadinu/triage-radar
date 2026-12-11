@@ -46,7 +46,7 @@ test('full scan returns ranked matches with the fields the panel needs', async (
   assert.equal(result.scanned, 2);
   assert.equal(result.matches[0].key, 'PAY-7');
   assert.ok(result.matches[0].score > 30);
-  assert.deepEqual(Object.keys(result.matches[0]).sort(), ['ageDays', 'key', 'onlyHere', 'onlyThere', 'score', 'sharedTerms', 'status', 'summary']);
+  assert.deepEqual(Object.keys(result.matches[0]).sort(), ['ageDays', 'alreadyLinked', 'key', 'onlyHere', 'onlyThere', 'score', 'sharedTerms', 'status', 'summary']);
   assert.equal(result.matches[0].ageDays, 11);
 });
 

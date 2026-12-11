@@ -2,6 +2,8 @@ import ResolverModule from '@forge/resolver';
 import apiModule from '@forge/api';
 import { runTool, runLinkTool } from './lib/tool.js';
 import { createResolvers } from './lib/resolvers.js';
+import { withTimeout } from './lib/timeout.js';
+import { CACHE_TTL_MS } from './lib/cache.js';
 
 // Forge bundles these packages as CommonJS. Depending on how the bundle is
 // produced, the default import can arrive as the constructor itself or as a
@@ -30,7 +32,9 @@ const resolver = new Resolver();
 // browsed. The one write runs as the person who pressed the button, so Jira records
 // who linked it and the person's own permission is the one that counts.
 async function jiraGet(path) {
-  const res = await api.asApp().requestJira(toRoute(path), { headers: { Accept: 'application/json' } });
+  const res = await withTimeout(
+    api.asApp().requestJira(toRoute(path), { headers: { Accept: 'application/json' } }),
+  );
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Jira request failed (${res.status}): ${body.slice(0, 300)}`);
@@ -39,11 +43,13 @@ async function jiraGet(path) {
 }
 
 async function jiraPost(path, body) {
-  const res = await api.asUser().requestJira(toRoute(path), {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const res = await withTimeout(
+    api.asUser().requestJira(toRoute(path), {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`Jira request failed (${res.status}): ${text.slice(0, 300)}`);
@@ -51,7 +57,26 @@ async function jiraPost(path, body) {
   return res;
 }
 
-const resolvers = createResolvers({ jiraGet, jiraPost });
+// The cache lives in Forge storage, so two function instances share it.
+const storage = (apiModule && apiModule.storage) || (api && api.storage) || null;
+const cache = storage
+  ? {
+      async get(key) {
+        const hit = await storage.get(key);
+        if (!hit || !hit.at) return null;
+        if (Date.now() - hit.at > CACHE_TTL_MS) return null;
+        return hit.value;
+      },
+      async set(key, value) {
+        await storage.set(key, { at: Date.now(), value });
+      },
+      async del(key) {
+        await storage.delete(key);
+      },
+    }
+  : null;
+
+const resolvers = createResolvers({ jiraGet, jiraPost, cache });
 for (const [name, fn] of Object.entries(resolvers)) resolver.define(name, fn);
 
 export const handler = resolver.getDefinitions();

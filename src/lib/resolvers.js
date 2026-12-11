@@ -3,6 +3,7 @@
 import { scanIssue, scanProject } from './scan.js';
 import { clusterIssues, findPair } from './clusters.js';
 import { linkAsDuplicate, validateLinkRequest, writeDuplicateLink } from './link.js';
+import { cacheKey } from './cache.js';
 
 const contextKey = (req, kind) => {
   const extension = req && req.context && req.context.extension;
@@ -10,7 +11,35 @@ const contextKey = (req, kind) => {
   return node && node.key ? node.key : null;
 };
 
-export function createResolvers({ jiraGet, jiraPost }) {
+export function createResolvers({ jiraGet, jiraPost, cache = null }) {
+  // One scan of a project, reused for a few minutes: the page and the confirm button
+  // should not re-read a thousand issues each time.
+  const scanAndCluster = async (projectKey) => {
+    const key = cacheKey(projectKey);
+    if (cache) {
+      const hit = await cache.get(key);
+      if (hit) return { ...hit, cached: true };
+    }
+    const scan = await scanProject({ jiraGet, projectKey });
+    if (scan.error) return scan;
+    const started = Date.now();
+    const { clusters, pairs, threshold } = clusterIssues(scan.issues);
+    const result = {
+      projectKey: scan.projectKey,
+      scanned: scan.scanned,
+      capped: scan.capped,
+      stoppedBy: scan.stoppedBy || null,
+      pages: scan.pages,
+      scanMs: scan.ms,
+      matchMs: Date.now() - started,
+      pairs,
+      threshold: Math.round(threshold * 100),
+      clusters,
+    };
+    if (cache) await cache.set(key, result);
+    return result;
+  };
+
   return {
     // Jira issue panel.
     getSimilar: async (req) => scanIssue({ jiraGet, issueKey: contextKey(req, 'issue') }),
@@ -38,22 +67,8 @@ export function createResolvers({ jiraGet, jiraPost }) {
     // Project page: the same engine across the whole project.
     getProjectClusters: async (req) => {
       const projectKey = contextKey(req, 'project');
-      const scan = await scanProject({ jiraGet, projectKey });
-      if (scan.error) return scan;
-      const started = Date.now();
-      const { clusters, pairs, threshold } = clusterIssues(scan.issues);
-      return {
-        projectKey: scan.projectKey,
-        scanned: scan.scanned,
-        capped: scan.capped,
-        stoppedBy: scan.stoppedBy || null,
-        pages: scan.pages,
-        scanMs: scan.ms,
-        matchMs: Date.now() - started,
-        pairs,
-        threshold: Math.round(threshold * 100),
-        clusters,
-      };
+      if (!projectKey) return { error: 'This page needs a Jira project in context.' };
+      return scanAndCluster(projectKey);
     },
 
     // The project page's write. It re-runs the project-wide scan and links only a pair
@@ -81,10 +96,9 @@ export function createResolvers({ jiraGet, jiraPost }) {
         return { status: 'error', wrote: false, error: text, text };
       }
 
-      const scan = await scanProject({ jiraGet, projectKey });
+      const scan = await scanAndCluster(projectKey);
       if (scan.error) return { status: 'error', wrote: false, error: scan.error, text: scan.error };
-      const { clusters } = clusterIssues(scan.issues);
-      const pair = findPair(clusters, checked.issueKey, checked.targetKey);
+      const pair = findPair(scan.clusters, checked.issueKey, checked.targetKey);
       if (!pair) {
         const text =
           `${checked.targetKey} is not one of the groups Duplicate Radar finds in ${projectKey} right now, ` +
@@ -98,13 +112,15 @@ export function createResolvers({ jiraGet, jiraPost }) {
         };
       }
 
-      return writeDuplicateLink({
+      const result = await writeDuplicateLink({
         jiraGet,
         jiraPost,
         issueKey: pair.pair.source,
         targetKey: pair.pair.target,
         score: pair.bestScore,
       });
+      if (result.status === 'linked' && cache) await cache.del(cacheKey(projectKey));
+      return result;
     },
   };
 }

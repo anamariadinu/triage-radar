@@ -22,7 +22,7 @@ const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfir
       </Text>
     ) : null}
 
-    {linked.includes(match.key) ? (
+    {match.alreadyLinked || linked.includes(match.key) ? (
       <Text size="small">Linked as a duplicate.</Text>
     ) : pending === match.key ? (
       <Stack space="space.050">
@@ -69,9 +69,9 @@ const App = () => {
     setNotice(null);
     try {
       const result = await invoke('linkDuplicate', { targetKey, confirmed: true });
-      if (result && result.status === 'linked') {
+      if (result && (result.status === 'linked' || result.status === 'already_linked')) {
         setLinked((keys) => (keys.includes(targetKey) ? keys : [...keys, targetKey]));
-        setNotice({ appearance: 'success', text: result.text });
+        setNotice({ appearance: result.status === 'linked' ? 'success' : 'warning', text: result.text });
       } else {
         setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was linked.' });
       }
@@ -169,7 +169,7 @@ const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfi
       </Inline>
     ))}
     {cluster.pair ? (
-      linked.includes(`${cluster.pair.source}>${cluster.pair.target}`) ? (
+      cluster.alreadyLinked || linked.includes(`${cluster.pair.source}>${cluster.pair.target}`) ? (
         <Text size="small">{`Linked: ${cluster.pair.source} is a duplicate of ${cluster.pair.target}.`}</Text>
       ) : pending === `${cluster.pair.source}>${cluster.pair.target}` ? (
         <Stack space="space.050">
@@ -221,9 +221,9 @@ const ProjectRadar = ({ projectKey }) => {
         targetKey: pair.target,
         confirmed: true,
       });
-      if (result && result.status === 'linked') {
+      if (result && (result.status === 'linked' || result.status === 'already_linked')) {
         setLinked((keys) => [...keys, `${pair.source}>${pair.target}`]);
-        setNotice({ appearance: 'success', text: result.text });
+        setNotice({ appearance: result.status === 'linked' ? 'success' : 'warning', text: result.text });
       } else {
         setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was linked.' });
       }
@@ -272,7 +272,7 @@ const ProjectRadar = ({ projectKey }) => {
         {data.capped
           ? `Scanned the first ${data.scanned} issues and stopped early (${data.stoppedBy === 'time' ? 'time budget' : 'safety cap'}); this project has more.`
           : `Scanned all ${data.scanned} issues in ${data.projectKey}, not a sample.`}
-        {` Read in ${data.pages || 1} ${(data.pages || 1) === 1 ? 'request' : 'requests'} in ${Math.round(((data.scanMs || 0) + (data.matchMs || 0)) / 100) / 10}s.`}
+        {` Read in ${data.pages || 1} ${(data.pages || 1) === 1 ? 'request' : 'requests'} in ${Math.round(((data.scanMs || 0) + (data.matchMs || 0)) / 100) / 10}s${data.cached ? ' (from cache)' : ''}.`}
       </Text>
       <Text size="small">
         {`Matching is lexical: shared words, not meaning.`}

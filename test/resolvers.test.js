@@ -147,3 +147,107 @@ test('the project page reports what it read', async () => {
 test('the panel window is bigger than one page of 50', () => {
   assert.ok(PANEL_WINDOW > 50);
 });
+
+test('a second look at the page does not read the project again', async () => {
+  const jira = fakeJira();
+  let searches = 0;
+  const counting = {
+    ...jira,
+    jiraGet: async (path) => {
+      if (path.startsWith('/rest/api/3/search/jql')) searches += 1;
+      return jira.jiraGet(path);
+    },
+  };
+  const { createMemoryCache } = await import('../src/lib/cache.js');
+  const cache = createMemoryCache();
+  const resolvers = createResolvers({ ...counting, cache });
+
+  const first = await resolvers.getProjectClusters(projectReq({}));
+  const second = await resolvers.getProjectClusters(projectReq({}));
+  assert.equal(searches, 1, 'the second look comes from the cache');
+  assert.equal(second.scanned, first.scanned);
+  assert.equal(second.cached, true);
+
+  const linked = await resolvers.linkDuplicateInProject(
+    projectReq({ confirmed: true, sourceKey: 'DESIGN-2', targetKey: 'DESIGN-1' }),
+  );
+  assert.equal(linked.status, 'linked');
+  await resolvers.getProjectClusters(projectReq({}));
+  assert.equal(searches, 2, 'a link clears the cache');
+});
+
+test('a pair that is already linked is reported, not written again', async () => {
+  const issues = ISSUES.map((i) => ({ ...i }));
+  const jira = fakeJira({ issues });
+  const jiraWithLinks = {
+    ...jira,
+    jiraGet: async (path) => {
+      if (path.includes('fields=issuelinks')) {
+        return {
+          key: 'DESIGN-2',
+          fields: {
+            issuelinks: [
+              { type: { name: 'Duplicate' }, outwardIssue: { key: 'DESIGN-2' }, inwardIssue: { key: 'DESIGN-1' } },
+            ],
+          },
+        };
+      }
+      return jira.jiraGet(path);
+    },
+  };
+  const resolvers = createResolvers(jiraWithLinks);
+  const result = await resolvers.linkDuplicateInProject(
+    projectReq({ confirmed: true, sourceKey: 'DESIGN-2', targetKey: 'DESIGN-1' }),
+  );
+  assert.equal(result.status, 'already_linked');
+  assert.equal(result.wrote, false);
+  assert.match(result.text, /already linked/);
+  assert.equal(jira.posts.length, 0);
+});
+
+test('a pair older than the newest 50 still links from the project page', async () => {
+  // 200 issues: the duplicate pair sits at the far end, invisible to a 50-issue window.
+  const issues = [];
+  for (let i = 0; i < 198; i += 1) {
+    issues.push({ key: `BIG-${i + 1}`, summary: `Printer toner replacement schedule number ${i + 1}`, created: new Date(Date.UTC(2026, 11, 1, 10, i)).toISOString() });
+  }
+  issues.push({ key: 'BIG-199', summary: 'Requesting guest Wi-Fi account for the visitor', created: '2026-11-01T10:00:00.000Z' });
+  issues.push({ key: 'BIG-200', summary: 'Requesting guest Wi-Fi account for a visitor', created: '2026-11-02T10:00:00.000Z' });
+
+  const jira = fakeJira({ issues });
+  const resolvers = createResolvers(jira);
+  const data = await resolvers.getProjectClusters(projectReq({}, 'BIG'));
+  const pair = data.clusters.find((c) => c.pair.source === 'BIG-200' && c.pair.target === 'BIG-199');
+  assert.ok(pair, 'the old pair is in the groups');
+
+  const result = await resolvers.linkDuplicateInProject(
+    projectReq({ confirmed: true, sourceKey: 'BIG-200', targetKey: 'BIG-199' }, 'BIG'),
+  );
+  assert.equal(result.status, 'linked');
+  assert.equal(jira.posts.length, 1);
+});
+
+test('a pair that is already linked is marked on the page', async () => {
+  const issues = ISSUES.map((i) => ({ ...i }));
+  const jira = fakeJira({ issues });
+  const withLinks = {
+    ...jira,
+    jiraGet: async (path) => {
+      const page = await jira.jiraGet(path);
+      if (page && page.issues) {
+        return {
+          ...page,
+          issues: page.issues.map((i) =>
+            i.key === 'DESIGN-2'
+              ? { ...i, fields: { ...i.fields, issuelinks: [{ type: { name: 'Duplicate' }, inwardIssue: { key: 'DESIGN-1' } }] } }
+              : i,
+          ),
+        };
+      }
+      return page;
+    },
+  };
+  const resolvers = createResolvers(withLinks);
+  const data = await resolvers.getProjectClusters(projectReq({}));
+  assert.equal(data.clusters[0].alreadyLinked, true);
+});

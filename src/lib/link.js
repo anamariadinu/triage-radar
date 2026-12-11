@@ -138,10 +138,48 @@ export async function linkAsDuplicate({ jiraGet, jiraPost, issueKey, targetKey, 
 }
 
 /**
+ * Is this pair already linked as a duplicate? One read, before any write, so pressing
+ * the button twice gives an answer instead of a raw 400 from Jira.
+ */
+export async function findExistingLink({ jiraGet, issueKey, targetKey }) {
+  const issue = await jiraGet(`/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=issuelinks`);
+  const links = (issue && issue.fields && issue.fields.issuelinks) || [];
+  const wanted = String(targetKey || '').toUpperCase();
+  for (const link of links) {
+    const typeName = (link && link.type && link.type.name) || '';
+    if (!/duplicate/i.test(typeName)) continue;
+    const outward = link.outwardIssue && link.outwardIssue.key;
+    const inward = link.inwardIssue && link.inwardIssue.key;
+    if ((outward && outward.toUpperCase() === wanted) || (inward && inward.toUpperCase() === wanted)) {
+      return { linked: true, typeName };
+    }
+  }
+  return { linked: false };
+}
+
+/**
  * The write itself. Callers must have checked the pair first: the panel through
  * proposeLink, the project page through its own project-wide scan.
  */
 export async function writeDuplicateLink({ jiraGet, jiraPost, issueKey, targetKey, score, extra }) {
+  try {
+    const existing = await findExistingLink({ jiraGet, issueKey, targetKey });
+    if (existing.linked) {
+      return {
+        ...(extra || {}),
+        status: 'already_linked',
+        wrote: false,
+        issueKey,
+        targetKey,
+        score,
+        linkType: existing.typeName,
+        text: `${issueKey} is already linked to ${targetKey} as a duplicate. Nothing was written.`,
+      };
+    }
+  } catch (err) {
+    // The check is a courtesy; if it fails, let Jira answer the POST itself.
+  }
+
   let typeName = LINK_TYPE_FALLBACK;
   try {
     const types = await jiraGet(LINK_TYPE_PATH);
@@ -155,7 +193,19 @@ export async function writeDuplicateLink({ jiraGet, jiraPost, issueKey, targetKe
   try {
     await jiraPost(LINK_PATH, body);
   } catch (err) {
-    const error = `Jira refused the link: ${message(err)}`;
+    const raw = message(err);
+    if (/already exist|already linked/i.test(raw)) {
+      return {
+        ...(extra || {}),
+        status: 'already_linked',
+        wrote: false,
+        issueKey,
+        targetKey,
+        score,
+        text: `${issueKey} and ${targetKey} are already linked. Nothing was written.`,
+      };
+    }
+    const error = `Jira refused the link: ${raw}`;
     return { ...(extra || {}), status: 'error', wrote: false, issueKey, targetKey, error, text: error };
   }
 

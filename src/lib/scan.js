@@ -2,7 +2,7 @@ import { rankSimilar } from './similarity.js';
 import { adfToText } from './adf.js';
 
 export const ISSUE_FIELDS = 'summary,description,labels,status,project,created';
-export const CANDIDATE_FIELDS = 'summary,description,labels,status,created';
+export const CANDIDATE_FIELDS = 'summary,description,labels,status,created,issuelinks';
 export const MAX_CANDIDATES = 50;
 export const MAX_PROJECT_ISSUES = 1000;
 // The issue panel looks at more than the newest page now: still fast, but it no longer
@@ -19,6 +19,13 @@ export function toIssue(raw) {
     labels: f.labels || [],
     status: f.status && f.status.name ? f.status.name : '',
     created: f.created || null,
+    links: (f.issuelinks || []).map((link) => {
+      const other = link.outwardIssue || link.inwardIssue || {};
+      return {
+        typeName: (link.type && link.type.name) || '',
+        key: other.key || null,
+      };
+    }),
   };
 }
 
@@ -98,6 +105,9 @@ export async function scanIssue({
     sharedTerms: m.sharedTerms,
     onlyHere: m.onlyHere || [],
     onlyThere: m.onlyThere || [],
+    alreadyLinked: (m.links || []).some(
+      (l) => /duplicate/i.test(l.typeName) && String(l.key || '').toUpperCase() === String(issueKey).toUpperCase(),
+    ),
     ageDays: ageInDays(m.created, now),
   }));
 

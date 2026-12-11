@@ -48,7 +48,10 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
     // mine.onlyHere belongs to `issue`, mine.onlyThere to its neighbour; keep them
     // attached to the right side after the newer/older swap.
     const issueFirst = newer.key === issue.key;
+    const linksTo = (from, to) =>
+      (from.links || []).some((l) => /duplicate/i.test(l.typeName) && String(l.key || '').toUpperCase() === to.key.toUpperCase());
     edges.push({
+      alreadyLinked: linksTo(newer, older) || linksTo(older, newer),
       source: newer.key,
       target: older.key,
       score: mine.score,
@@ -63,6 +66,7 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
     bestScore: Math.round(edge.score * 100),
     sharedTerms: edge.sharedTerms,
     onlyIn: { source: edge.onlySource, target: edge.onlyTarget },
+    alreadyLinked: Boolean(edge.alreadyLinked),
     pair: { source: edge.source, target: edge.target },
     members: [edge.source, edge.target]
       .map((key) => ({

@@ -17,30 +17,6 @@ modules:
       tools:
         - find-duplicate-issues
         - link-duplicate-issues
-  rovo:agent:
-    - key: triage-radar-agent
-      name: Triage Radar
-      description: Finds the Jira issues that already look like the one you name, shows the score and the shared words, and stages a duplicate link for a person to confirm.
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
-      prompt: |
-        You are Triage Radar. You help someone decide whether a Jira issue is a duplicate of an issue that already exists in the same project.
-
-        Always call find-duplicate-issues with the issue key before you answer. Never guess which issues are similar and never answer from memory of the conversation alone.
-
-        When you report matches, give the key, the score and the words the two issues share. Say plainly that the score is a lexical similarity between the issue texts, not a verdict: a low score does not prove the issues are different, and a high score does not prove they are the same.
-
-        If the person asks you to link a duplicate, call link-duplicate-issues with both keys. That tool stages the link and does not write it. Tell them the link is staged and that they confirm it in the Triage Radar panel on the issue. Do not say the issues are linked until they confirm it there.
-
-        If the tools return an error, say what the error was. Do not invent issues, keys or scores.
-      conversationStarters:
-        - Find duplicates for DESIGN-8
-        - Is DESIGN-8 already reported?
-        - Which issues look like DESIGN-8?
-      actions:
-        - find-duplicate-issues
-        - link-duplicate-issues
-      followUpPrompt: Ask if they want to link one of the matches as a duplicate. The link is staged by the tool and confirmed by the person in the Triage Radar panel.
-
   action:
     - key: find-duplicate-issues
       name: Find duplicate issues
