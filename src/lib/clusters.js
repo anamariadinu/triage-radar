@@ -13,6 +13,9 @@
 // One exception keeps a common false group apart: two tickets that read the same but each
 // name a different product, person or place ("... license for Adobe Creative Cloud" vs
 // "... license for AWS") are two different requests, not one group. Those edges are dropped.
+// The name is caught two ways: written with a capital letter, or carried by a word that only
+// a handful of issues in the whole project use. The second test needs a project big enough
+// for "a handful" to mean something, so it is off below RARE_DF_MIN_ISSUES.
 
 import { properNouns, similarPairs } from './similarity.js';
 
@@ -22,6 +25,10 @@ export const CLUSTER_THRESHOLD = 0.35;
 // templates merge into one group; at 0.65 they stay apart and the near-identical runs still
 // group. The matching threshold itself is unchanged.
 export const STRONG_MERGE = 0.65;
+// A word this rare in the scanned project is a name, not vocabulary.
+export const RARE_DF = 3;
+// Below this many scanned issues every word looks rare, so the word test is not used.
+export const RARE_DF_MIN_ISSUES = 50;
 
 
 function timeOf(issue) {
@@ -37,6 +44,12 @@ const namesSomethingElse = (mine, theirs, theirTokens) => {
   return false;
 };
 
+/** Does this issue use a word the other one does not, and that almost nothing else uses? */
+const rareWordOnlyHere = (mine, theirs, df, rareDf) => {
+  for (const t of mine) if (!theirs.has(t) && (df.get(t) || 0) <= rareDf) return true;
+  return false;
+};
+
 /**
  * Group issues whose text scores at or above `threshold`.
  * @returns {{clusters: Array, pairs: number, groups: number, threshold: number}}
@@ -48,6 +61,7 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
   const byKey = new Map(list.map((i) => [i.key, i]));
   const { edges, docs, df } = similarPairs(list, { threshold });
   const names = list.map((issue) => properNouns(issue));
+  const rareDf = list.length >= RARE_DF_MIN_ISSUES ? RARE_DF : 0;
 
   // Edges arrive best-first, so the first edge that touches an issue is its closest match.
   const closest = new Array(list.length).fill(-1);
@@ -60,10 +74,17 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
     const mutual = closest[edge.i] === edge.j && closest[edge.j] === edge.i;
     if (!mutual && edge.score < STRONG_MERGE) return false;
     // Same words, different product or person: two requests, not one group.
-    return !(
+    const differentNames =
       namesSomethingElse(names[edge.i], names[edge.j], docs[edge.j]) &&
-      namesSomethingElse(names[edge.j], names[edge.i], docs[edge.i])
-    );
+      namesSomethingElse(names[edge.j], names[edge.i], docs[edge.i]);
+    if (differentNames) return false;
+    if (rareDf > 0) {
+      const differentRareWords =
+        rareWordOnlyHere(docs[edge.i], docs[edge.j], df, rareDf) &&
+        rareWordOnlyHere(docs[edge.j], docs[edge.i], df, rareDf);
+      if (differentRareWords) return false;
+    }
+    return true;
   });
 
   // Connected components over the kept edges: every issue that can reach another through
