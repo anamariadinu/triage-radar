@@ -1,7 +1,7 @@
 // The resolver bodies, with Jira injected, so the guards in front of the only write
 // in the app can be tested without Forge and without a Jira site.
 import { scanIssue, scanProject } from './scan.js';
-import { clusterIssues, findPair } from './clusters.js';
+import { clusterIssues, findPair, CLUSTER_THRESHOLD } from './clusters.js';
 import { linkAsDuplicate, validateLinkRequest, writeDuplicateLink } from './link.js';
 import { cacheKey } from './cache.js';
 
@@ -41,8 +41,12 @@ export function createResolvers({ jiraGet, jiraPost, cache = null }) {
   };
 
   return {
-    // Jira issue panel.
-    getSimilar: async (req) => scanIssue({ jiraGet, issueKey: contextKey(req, 'issue') }),
+    // Jira issue panel. `threshold` lets the panel colour a match the same way the page does.
+    getSimilar: async (req) => {
+      const scan = await scanIssue({ jiraGet, issueKey: contextKey(req, 'issue') });
+      if (scan && !scan.error) return { ...scan, threshold: Math.round(CLUSTER_THRESHOLD * 100) };
+      return scan;
+    },
 
     // The panel's write. `confirmed` has to be true, and the pair has to be one the
     // panel's own scan ranked.

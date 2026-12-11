@@ -1,14 +1,28 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Text, Heading, Stack, Inline, Box, SectionMessage, Spinner, Link, Button, Strong,
+  Text, Heading, Stack, Inline, Box, SectionMessage, Spinner, Link, Button, Strong, Lozenge,
 } from '@forge/react';
 import { invoke, view } from '@forge/bridge';
 
-const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfirm }) => (
+// Colour rule, the same in the panel and on the page:
+// green = already linked, yellow = a person still has to confirm, red = clearly different.
+const statusOf = ({ alreadyLinked, score, threshold }) => {
+  if (alreadyLinked) return { appearance: 'success', text: 'Linked' };
+  if (typeof threshold === 'number' && score < threshold) return { appearance: 'removed', text: 'Clearly different' };
+  return { appearance: 'inprogress', text: 'Needs a person' };
+};
+
+const StatusTag = ({ alreadyLinked, score, threshold }) => {
+  const status = statusOf({ alreadyLinked, score, threshold });
+  return <Lozenge appearance={status.appearance}>{status.text}</Lozenge>;
+};
+
+const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfirm, threshold }) => (
   <Box padding="space.100">
     <Inline space="space.100" alignBlock="center">
       <Link href={`/browse/${match.key}`} openNewTab>{match.key}</Link>
       <Text>{`${Math.round(match.score)}% match`}</Text>
+      <StatusTag alreadyLinked={match.alreadyLinked} score={match.score} threshold={threshold} />
       {match.status ? <Text size="small">{`\u00b7 ${match.status}`}</Text> : null}
       {match.ageDays !== null ? <Text size="small">open {match.ageDays}d</Text> : null}
     </Inline>
@@ -137,6 +151,7 @@ const App = () => {
           onAsk={setPending}
           onCancel={() => setPending(null)}
           onConfirm={confirm}
+          threshold={data.threshold}
         />
       ))}
       <Button appearance="subtle" onClick={load}>Rescan</Button>
@@ -146,11 +161,12 @@ const App = () => {
 
 // Project page: the same engine, grouped. Every number here comes from the same scorer
 // the issue panel uses, run over the project's 50 most recent issues.
-const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm }) => (
+const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm, threshold }) => (
   <Box padding="space.200">
     <Inline space="space.100" alignBlock="center">
       <Strong>{`${cluster.size} issues`}</Strong>
       <Text>{`\u00b7 best ${cluster.bestScore}% match`}</Text>
+      <StatusTag alreadyLinked={cluster.alreadyLinked} score={cluster.bestScore} threshold={threshold} />
     </Inline>
     {cluster.sharedTerms && cluster.sharedTerms.length ? (
       <Text size="small">{`shared: ${cluster.sharedTerms.join(', ')}`}</Text>
@@ -295,6 +311,7 @@ const ProjectRadar = ({ projectKey }) => {
           onLink={(pair) => setPending(`${pair.source}>${pair.target}`)}
           onCancel={() => setPending(null)}
           onConfirm={confirm}
+          threshold={data.threshold}
         />
       ))}
       <Button appearance="subtle" onClick={load}>Rescan</Button>
