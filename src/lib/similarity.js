@@ -14,13 +14,66 @@ const STOPWORDS = new Set([
   'mai', 'foarte', 'trebuie', 'poate', 'putea', 'face', 'faci', 'fara', 'peste', 'intre', 'dupa',
 ]);
 
+// Small, curated synonym groups for the words that show up most in bug reports.
+// Every member maps to one canonical term, so "sign-in" and "login" are the same word
+// to the scorer. No model, no external service: this is a fixed table in the source.
+export const SYNONYM_GROUPS = [
+  ['defect', 'bug', 'bugs', 'error', 'errors', 'issue', 'issues', 'defect', 'defects', 'problem', 'problems', 'failure'],
+  ['login', 'signin', 'signon', 'sign', 'auth', 'authentication'],
+  ['crash', 'crashes', 'crashing', 'freeze', 'freezes', 'freezing', 'frozen', 'hang', 'hangs', 'hanging', 'unresponsive'],
+  ['slow', 'slowness', 'lag', 'lags', 'laggy', 'lagging', 'sluggish', 'latency'],
+  ['delete', 'deletes', 'deleted', 'deleting', 'remove', 'removes', 'removed', 'removing', 'removal'],
+  ['button', 'buttons', 'cta'],
+];
+
+const SYNONYMS = new Map();
+for (const group of SYNONYM_GROUPS) {
+  const canonical = group[0];
+  for (const word of group) SYNONYMS.set(word, canonical);
+}
+
+/** Fold English plurals: stories -> story, boxes -> box, buttons -> button. */
+export function foldPlural(word) {
+  if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`;
+  if (word.length > 4 && /(ses|xes|zes|ches|shes)$/.test(word)) return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  return word;
+}
+
+/** Conservative English suffix stripping. Deliberately shallow: it must stay predictable. */
+export function stem(word) {
+  if (word.length > 5 && word.endsWith('ing')) return word.slice(0, -3);
+  if (word.length > 5 && word.endsWith('edly')) return word.slice(0, -4);
+  if (word.length > 4 && word.endsWith('ed')) return word.slice(0, -2);
+  if (word.length > 4 && word.endsWith('ly')) return word.slice(0, -2);
+  return word;
+}
+
+/**
+ * One canonical form per word: plural folded, suffix stripped, synonym resolved.
+ * Deterministic, so the same text always produces the same terms.
+ */
+export function normalizeTerm(word) {
+  let t = word;
+  if (SYNONYMS.has(t)) return SYNONYMS.get(t);
+  t = foldPlural(t);
+  if (SYNONYMS.has(t)) return SYNONYMS.get(t);
+  t = stem(t);
+  if (SYNONYMS.has(t)) return SYNONYMS.get(t);
+  t = foldPlural(t);
+  if (SYNONYMS.has(t)) return SYNONYMS.get(t);
+  return t;
+}
+
 export function tokenize(text) {
   return String(text || '')
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z0-9]+/)
-    .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t));
+    .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t))
+    .map(normalizeTerm)
+    .filter((t) => t.length > 2 && !STOPWORDS.has(t));
 }
 
 export function issueText(issue) {

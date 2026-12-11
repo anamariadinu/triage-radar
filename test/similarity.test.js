@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankSimilar, tokenize } from '../src/lib/similarity.js';
+import { rankSimilar, tokenize, normalizeTerm, foldPlural, stem } from '../src/lib/similarity.js';
 import { adfToText } from '../src/lib/adf.js';
 
 const target = {
@@ -57,4 +57,69 @@ test('adfToText flattens nested document', () => {
   const text = adfToText(doc);
   assert.ok(text.includes('Hello'));
   assert.ok(text.includes('second line'));
+});
+
+test('synonyms collapse to one canonical term', () => {
+  const pairs = [
+    ['bug', 'defect'], ['error', 'defect'], ['issue', 'defect'],
+    ['login', 'login'], ['signin', 'login'], ['sign', 'login'],
+    ['crash', 'crash'], ['freeze', 'crash'], ['hangs', 'crash'],
+    ['slow', 'slow'], ['lag', 'slow'], ['lagging', 'slow'],
+    ['delete', 'delete'], ['removed', 'delete'], ['removal', 'delete'],
+    ['button', 'button'], ['cta', 'button'],
+  ];
+  for (const [word, canonical] of pairs) {
+    assert.equal(normalizeTerm(word), canonical, `${word} should map to ${canonical}`);
+  }
+});
+
+test('plurals fold and light stemming runs', () => {
+  assert.equal(foldPlural('buttons'), 'button');
+  assert.equal(foldPlural('stories'), 'story');
+  assert.equal(foldPlural('boxes'), 'box');
+  assert.equal(foldPlural('class'), 'class');
+  assert.equal(stem('stuttering'), 'stutter');
+  assert.equal(stem('stuttering'), 'stutter');
+  assert.equal(normalizeTerm('stutters'), 'stutter');
+  assert.equal(normalizeTerm('errors'), 'defect');
+});
+
+test('synonym matching lifts a duplicate that uses different words', () => {
+  const t = { key: 'B-1', summary: 'Login button does nothing on mobile', description: '', labels: [] };
+  const cands = [
+    { key: 'B-2', summary: 'Sign-in button unresponsive on phone', description: '', labels: [] },
+    { key: 'B-3', summary: 'Report export fails for large projects', description: '', labels: [] },
+  ];
+  const ranked = rankSimilar(t, cands, { limit: 2 });
+  assert.equal(ranked[0].key, 'B-2');
+  assert.ok(ranked[0].sharedTerms.includes('login'), `shared: ${ranked[0].sharedTerms}`);
+  assert.ok(ranked[0].sharedTerms.includes('button'), `shared: ${ranked[0].sharedTerms}`);
+});
+
+test('shared terms stay explainable after normalisation', () => {
+  const t = { key: 'C-1', summary: 'App freezes when deleting a task', description: '', labels: [] };
+  const cands = [{ key: 'C-2', summary: 'Removing a task makes the app hang', description: '', labels: [] }];
+  const ranked = rankSimilar(t, cands, { limit: 1 });
+  assert.deepEqual(ranked[0].sharedTerms.sort(), ['app', 'crash', 'delete', 'task']);
+});
+
+test('normalisation is deterministic', () => {
+  const t = { key: 'D-1', summary: 'Slow login on mobile', description: '', labels: [] };
+  const cands = [{ key: 'D-2', summary: 'Login laggy on phones', description: '', labels: [] }];
+  const a = rankSimilar(t, cands, { limit: 1 })[0];
+  const b = rankSimilar(t, cands, { limit: 1 })[0];
+  assert.equal(a.score, b.score);
+  assert.deepEqual(a.sharedTerms, b.sharedTerms);
+});
+
+test('scores stay separated, not saturated', () => {
+  const t = { key: 'E-1', summary: 'Logo animation lags on the launch video intro', description: '', labels: [] };
+  const cands = [
+    { key: 'E-2', summary: 'Logo animation stutters at the start of the launch video', description: '', labels: [] },
+    { key: 'E-3', summary: 'Create prototype for new video for overwatch', description: '', labels: [] },
+    { key: 'E-4', summary: 'Dev support requested for New logo update', description: '', labels: [] },
+  ];
+  const ranked = rankSimilar(t, cands, { limit: 3 });
+  assert.ok(ranked[0].score < 0.95, `top score should not saturate: ${ranked[0].score}`);
+  assert.ok(ranked[0].score > ranked[1].score, 'ranking must separate');
 });
