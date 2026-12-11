@@ -210,6 +210,54 @@ const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfi
   </Box>
 );
 
+
+// A project with nothing in it yet still has to show what the app does. This is a fixed
+// example, labelled as one: no fake issues in their project, no writes, nothing hidden.
+const SAMPLE = {
+  a: { key: 'SAMPLE-1', summary: 'Login fails after deploy on the checkout page' },
+  b: { key: 'SAMPLE-2', summary: 'Login broken after the deploy, checkout page affected' },
+  score: 78,
+  shared: ['login', 'deploy', 'checkout', 'page'],
+  onlyA: ['fail'],
+  onlyB: ['broken', 'affect'],
+};
+
+const EmptyProject = () => {
+  const [showSample, setShowSample] = useState(false);
+  return (
+    <Stack space="space.200">
+      <SectionMessage appearance="information" title="Nothing to compare yet">
+        <Text>
+          This project has no issues yet, so there is nothing to compare. Triage Radar compares the text of
+          the issues inside one project; it does not read anything outside it.
+        </Text>
+      </SectionMessage>
+      <Text size="small">
+        {`Create two issues that describe the same problem and press Rescan, or look at a fixed example below.`}
+      </Text>
+      <Button appearance="subtle" onClick={() => setShowSample((v) => !v)}>
+        {showSample ? 'Hide the example' : 'Show a fixed example'}
+      </Button>
+      {showSample ? (
+        <Box padding="space.200">
+          <Text size="small">{`Example, not your data: two sample issues scored ${SAMPLE.score}%.`}</Text>
+          <Inline space="space.100" alignBlock="center">
+            <Strong>{SAMPLE.a.key}</Strong>
+            <Text size="small">{SAMPLE.a.summary}</Text>
+          </Inline>
+          <Inline space="space.100" alignBlock="center">
+            <Strong>{SAMPLE.b.key}</Strong>
+            <Text size="small">{SAMPLE.b.summary}</Text>
+          </Inline>
+          <Text size="small">{`shared: ${SAMPLE.shared.join(', ')}`}</Text>
+          <Text size="small">{`only in ${SAMPLE.a.key}: ${SAMPLE.onlyA.join(', ')} \u00b7 only in ${SAMPLE.b.key}: ${SAMPLE.onlyB.join(', ')}`}</Text>
+          <Text size="small">Nothing here is linked and nothing is written to Jira.</Text>
+        </Box>
+      ) : null}
+    </Stack>
+  );
+};
+
 const ProjectRadar = ({ projectKey }) => {
   const [state, setState] = useState({ status: 'loading' });
   const [pending, setPending] = useState(null);
@@ -281,10 +329,13 @@ const ProjectRadar = ({ projectKey }) => {
 
   return (
     <Stack space="space.200">
+      {data.scanned === 0 ? <EmptyProject /> : null}
       <Text>
         {data.clusters.length
           ? `${data.clusters.length} ${data.clusters.length === 1 ? 'group' : 'groups'} of issues that look like each other, in ${data.projectKey}.`
-          : `No two issues in ${data.projectKey} look like each other right now.`}
+          : data.scanned === 0
+            ? `This project has no issues yet.`
+            : `No two issues in ${data.projectKey} look like each other right now.`}
       </Text>
       <Text size="small">
         {data.capped
