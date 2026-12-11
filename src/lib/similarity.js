@@ -131,3 +131,68 @@ export function rankSimilar(target, candidates, { limit = 5, minScore = 0.05 } =
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }
+
+/**
+ * For every issue in a list, the single closest other issue.
+ *
+ * Same maths as rankSimilar over the whole list (one IDF over every issue, cosine over
+ * the term weights), but each issue is tokenized once and the pairs are accumulated
+ * through an inverted index, so a 1000-issue project costs O(n) tokenizing instead of
+ * O(n^2). Used by the project page, which has to look at every issue, not a sample.
+ *
+ * @returns {Array<null|{index:number,key:string,score:number,sharedTerms:string[]}>}
+ */
+export function closestMatches(issues) {
+  const list = Array.isArray(issues) ? issues : [];
+  const n = list.length;
+  if (n < 2) return new Array(n).fill(null);
+
+  const docs = list.map((issue) => tokenize(issueText(issue)));
+  const df = new Map();
+  for (const doc of docs) for (const t of new Set(doc)) df.set(t, (df.get(t) || 0) + 1);
+  const idf = (t) => Math.log((n + 1) / ((df.get(t) || 0) + 1)) + 1;
+  const vectors = docs.map((doc) => weights(doc, idf));
+
+  const postings = new Map();
+  vectors.forEach((vec, i) => {
+    for (const [t, w] of vec) {
+      const bucket = postings.get(t);
+      if (bucket) bucket.push([i, w]);
+      else postings.set(t, [[i, w]]);
+    }
+  });
+
+  const best = new Array(n).fill(null);
+  const acc = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const touched = [];
+    for (const [t, w] of vectors[i]) {
+      const bucket = postings.get(t);
+      if (!bucket) continue;
+      for (let k = 0; k < bucket.length; k += 1) {
+        const j = bucket[k][0];
+        if (j === i) continue;
+        if (acc[j] === 0) touched.push(j);
+        acc[j] += w * bucket[k][1];
+      }
+    }
+    let bestIndex = -1;
+    let bestScore = -1;
+    for (const j of touched) {
+      if (acc[j] > bestScore) {
+        bestScore = acc[j];
+        bestIndex = j;
+      }
+    }
+    if (bestIndex >= 0) {
+      const candidateWeights = vectors[bestIndex];
+      const sharedTerms = [...new Set(docs[bestIndex])]
+        .filter((t) => vectors[i].has(t))
+        .sort((a, b) => (candidateWeights.get(b) || 0) - (candidateWeights.get(a) || 0))
+        .slice(0, 4);
+      best[i] = { index: bestIndex, key: list[bestIndex].key, score: bestScore, sharedTerms };
+    }
+    for (const j of touched) acc[j] = 0;
+  }
+  return best;
+}

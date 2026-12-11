@@ -4,6 +4,8 @@ import { adfToText } from './adf.js';
 export const ISSUE_FIELDS = 'summary,description,labels,status,project,created';
 export const CANDIDATE_FIELDS = 'summary,description,labels,status,created';
 export const MAX_CANDIDATES = 50;
+export const MAX_PROJECT_ISSUES = 1000;
+export const PROJECT_PAGE_SIZE = 100;
 
 export function toIssue(raw) {
   const f = (raw && raw.fields) || {};
@@ -63,18 +65,65 @@ export async function scanIssue({ jiraGet, issueKey, maxCandidates = MAX_CANDIDA
   return { issueKey, projectKey, scanned: candidates.length, matches };
 }
 
-/** The 50 most recent issues of a project, for the project page. */
-export function projectSearchPath(projectKey, maxCandidates = MAX_CANDIDATES) {
+/**
+ * One page of a project's issues, newest first.
+ * Jira Cloud's /rest/api/3/search/jql paginates with nextPageToken; it accepts startAt
+ * but ignores it (checked against the live API: startAt=2 returned the first page again),
+ * so the token is what moves the window.
+ */
+export function projectSearchPath(projectKey, { pageSize = PROJECT_PAGE_SIZE, pageToken = null } = {}) {
   const jql = `project = "${projectKey}" ORDER BY created DESC`;
-  return (
+  const base =
     `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}` +
-    `&maxResults=${maxCandidates}&fields=${CANDIDATE_FIELDS}`
-  );
+    `&maxResults=${pageSize}&fields=${CANDIDATE_FIELDS}`;
+  return pageToken ? `${base}&nextPageToken=${encodeURIComponent(pageToken)}` : base;
 }
 
-export async function scanProject({ jiraGet, projectKey, maxCandidates = MAX_CANDIDATES }) {
+/**
+ * Every issue of a project, page by page, up to `maxIssues`.
+ * Reports what it actually read: `scanned`, whether the cap stopped it (`capped`),
+ * how many requests it took (`pages`) and how long the reading took (`ms`).
+ */
+export async function scanProject({
+  jiraGet,
+  projectKey,
+  maxIssues = MAX_PROJECT_ISSUES,
+  pageSize = PROJECT_PAGE_SIZE,
+  timeBudgetMs = 10000,
+  now = Date.now(),
+}) {
   if (!projectKey) return { error: 'This page needs a Jira project in context.' };
-  const search = await jiraGet(projectSearchPath(projectKey, maxCandidates));
-  const issues = (search.issues || []).map(toIssue);
-  return { projectKey, scanned: issues.length, issues };
+  const clock = typeof now === 'function' ? now : () => Date.now();
+  const started = clock();
+  const issues = [];
+  let pageToken = null;
+  let pages = 0;
+  let capped = false;
+  let stoppedBy = null;
+
+  for (;;) {
+    const page = await jiraGet(projectSearchPath(projectKey, { pageSize, pageToken }));
+    pages += 1;
+    const batch = (page.issues || []).map(toIssue);
+    for (const issue of batch) {
+      if (issues.length >= maxIssues) {
+        capped = true;
+        stoppedBy = 'cap';
+        break;
+      }
+      issues.push(issue);
+    }
+    if (capped) break;
+    if (page.isLast === true) break;
+    const next = page.nextPageToken;
+    if (!next || batch.length === 0) break;
+    if (clock() - started > timeBudgetMs) {
+      capped = true;
+      stoppedBy = 'time';
+      break;
+    }
+    pageToken = next;
+  }
+
+  return { projectKey, scanned: issues.length, capped, stoppedBy, pages, ms: clock() - started, issues };
 }

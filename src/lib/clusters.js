@@ -5,15 +5,10 @@
 // and the score clears the threshold. Plain "everything above the threshold" chained the
 // whole project into one group: A matches B, B matches C, so all three landed together.
 
-import { rankSimilar } from './similarity.js';
+import { closestMatches } from './similarity.js';
 
 export const CLUSTER_THRESHOLD = 0.35;
 
-/** The single closest match for one issue, ignoring the threshold. */
-function closestMatch(issue, others) {
-  const [top] = rankSimilar(issue, others, { limit: 1, minScore: 0 });
-  return top || null;
-}
 
 function timeOf(issue) {
   const t = issue && issue.created ? Date.parse(issue.created) : NaN;
@@ -29,11 +24,11 @@ export function clusterIssues(issues, { threshold = CLUSTER_THRESHOLD } = {}) {
   if (list.length < 2) return { clusters: [], pairs: 0, threshold };
 
   const byKey = new Map(list.map((i) => [i.key, i]));
+  // One pass over the whole project: each issue's single closest neighbour.
   const closest = new Map();
-  for (const issue of list) {
-    const top = closestMatch(issue, list.filter((i) => i.key !== issue.key));
-    if (top) closest.set(issue.key, top);
-  }
+  closestMatches(list).forEach((match, i) => {
+    if (match) closest.set(list[i].key, match);
+  });
 
   const edges = [];
   const seen = new Set();

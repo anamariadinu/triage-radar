@@ -87,10 +87,16 @@ resolver.define('getProjectClusters', async (req) => {
       : null;
   const scan = await scanProject({ jiraGet, projectKey });
   if (scan.error) return scan;
+  const started = Date.now();
   const { clusters, pairs, threshold } = clusterIssues(scan.issues);
   return {
     projectKey: scan.projectKey,
     scanned: scan.scanned,
+    capped: scan.capped,
+    stoppedBy: scan.stoppedBy || null,
+    pages: scan.pages,
+    scanMs: scan.ms,
+    matchMs: Date.now() - started,
     pairs,
     threshold: Math.round(threshold * 100),
     clusters,

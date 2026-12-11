@@ -258,7 +258,13 @@ const ProjectRadar = ({ projectKey }) => {
           : `No two issues in ${data.projectKey} look like each other right now.`}
       </Text>
       <Text size="small">
-        {`Scanned the ${data.scanned} most recent issues of this project, not its whole history. Matching is lexical: shared words, not meaning.`}
+        {data.capped
+          ? `Scanned the first ${data.scanned} issues and stopped early (${data.stoppedBy === 'time' ? 'time budget' : 'safety cap'}); this project has more.`
+          : `Scanned all ${data.scanned} issues in ${data.projectKey}, not a sample.`}
+        {` Read in ${data.pages || 1} ${(data.pages || 1) === 1 ? 'request' : 'requests'} in ${Math.round(((data.scanMs || 0) + (data.matchMs || 0)) / 100) / 10}s.`}
+      </Text>
+      <Text size="small">
+        {`Matching is lexical: shared words, not meaning.`}
       </Text>
       <Text size="small">
         {`A pair is shown only when each issue is the other's closest match and they score at least ${data.threshold}%.`}
