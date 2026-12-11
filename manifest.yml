@@ -1,0 +1,62 @@
+app:
+  id: "ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000"
+  runtime:
+    name: nodejs22.x
+  rovo:
+    tag: trg
+    description: Finds likely duplicate Jira issues by text similarity, with the reasons.
+    keywords:
+      - duplicates
+      - similar issues
+      - jira triage
+
+modules:
+  rovo:mcp:
+    - key: triage-radar-mcp
+      name: Triage Radar MCP
+      tools:
+        - find-duplicate-issues
+  action:
+    - key: find-duplicate-issues
+      name: Find duplicate issues
+      function: findDuplicateIssues
+      actionVerb: GET
+      description: |
+        Find issues in the same project that are likely duplicates of, or closely related to, a given Jira issue.
+        Use this when someone asks whether an issue is a duplicate, wants related issues, or wants to triage a
+        new report against existing ones. Read-only: it never changes any issue. Returns the best matches with a
+        similarity score and the words the two issues share, so the answer can be explained.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue to compare against, for example PAY-42.
+        limit:
+          title: Maximum matches
+          type: integer
+          required: false
+          description: How many matches to return, between 1 and 10. Defaults to 5.
+
+  jira:issuePanel:
+    - key: triage-radar-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Triage Radar
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: findDuplicateIssues
+      handler: index.findDuplicateIssues
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
