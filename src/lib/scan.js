@@ -115,6 +115,12 @@ export async function scanProject({
     }
     if (capped) break;
     if (page.isLast === true) break;
+    if (issues.length >= maxIssues) {
+      // The cap was reached exactly on this page: no need to ask for one more.
+      capped = true;
+      stoppedBy = 'cap';
+      break;
+    }
     const next = page.nextPageToken;
     if (!next || batch.length === 0) break;
     if (clock() - started > timeBudgetMs) {

@@ -38,6 +38,7 @@ test('the scan stops at the safety cap and says it stopped', async () => {
   assert.equal(result.scanned, 150);
   assert.equal(result.capped, true);
   assert.equal(result.stoppedBy, 'cap');
+  assert.equal(result.pages, 2); // the page that fills the cap is the last request
 });
 
 test('a project that exactly fills the cap is not reported as cut short', async () => {
