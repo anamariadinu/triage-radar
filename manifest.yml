@@ -1,5 +1,5 @@
 app:
-  id: "ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000"
+  id: ari:cloud:ecosystem::app/0937c5a8-bff1-4bf7-bcbe-2404c64b713e
   runtime:
     name: nodejs22.x
   rovo:
@@ -21,11 +21,7 @@ modules:
       name: Find duplicate issues
       function: findDuplicateIssues
       actionVerb: GET
-      description: |
-        Find issues in the same project that are likely duplicates of, or closely related to, a given Jira issue.
-        Use this when someone asks whether an issue is a duplicate, wants related issues, or wants to triage a
-        new report against existing ones. Read-only: it never changes any issue. Returns the best matches with a
-        similarity score and the words the two issues share, so the answer can be explained.
+      description: Find issues in the same project that are likely duplicates of a given Jira issue. Use when someone asks if an issue is a duplicate or wants related issues. Read-only; returns ranked matches with a score and the shared words.
       inputs:
         issueKey:
           title: Issue key

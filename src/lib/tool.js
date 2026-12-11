@@ -1,3 +1,5 @@
+import { scanIssue } from './scan.js';
+
 /**
  * Shape the scan result as an MCP tool result.
  * Agents read `text` first; the structured fields are there for clients that want them.
@@ -47,7 +49,6 @@ export async function runTool({ jiraGet, payload }) {
   limit = Math.min(10, Math.max(1, Math.trunc(limit)));
 
   try {
-    const { scanIssue } = await import('./scan.js');
     const result = await scanIssue({ jiraGet, issueKey, limit });
     return buildToolResult(result);
   } catch (err) {
