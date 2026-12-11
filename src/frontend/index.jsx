@@ -3,13 +3,15 @@ import ForgeReconciler, {
   Text, Heading, Stack, Inline, Box, SectionMessage, Spinner, Link, Button, Strong, Lozenge,
 } from '@forge/react';
 import { invoke, view } from '@forge/bridge';
+import { pickView } from '../lib/view.js';
 
 // Colour rule, the same in the panel and on the page:
 // green = already linked, yellow = a person still has to confirm, red = clearly different.
 const statusOf = ({ alreadyLinked, score, threshold }) => {
   if (alreadyLinked) return { appearance: 'success', text: 'Linked' };
   if (typeof threshold === 'number' && score < threshold) return { appearance: 'removed', text: 'Clearly different' };
-  return { appearance: 'inprogress', text: 'Needs a person' };
+  // 'inprogress' renders blue in UI Kit; 'moved' is the yellow one.
+  return { appearance: 'moved', text: 'Needs a person' };
 };
 
 const StatusTag = ({ alreadyLinked, score, threshold }) => {
@@ -333,8 +335,10 @@ const Root = () => {
   if (!extension) {
     return <Spinner size="medium" />;
   }
-  if (extension.project && extension.project.key) {
-    return <ProjectRadar projectKey={extension.project.key} />;
+  // The issue wins over the project: the issue view carries both in its context.
+  const target = pickView(extension);
+  if (target.kind === 'project') {
+    return <ProjectRadar projectKey={target.key} />;
   }
   return <App />;
 };
