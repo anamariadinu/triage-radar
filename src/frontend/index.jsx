@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Text, Heading, Stack, Inline, Box, Badge, Lozenge, SectionMessage, Spinner, Link, Button, Strong,
+  Text, Heading, Stack, Inline, Box, SectionMessage, Spinner, Link, Button, Strong,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -8,8 +8,8 @@ const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfir
   <Box padding="space.100">
     <Inline space="space.100" alignBlock="center">
       <Link href={`/browse/${match.key}`} openNewTab>{match.key}</Link>
-      <Badge text={`${match.score}%`} />
-      {match.status ? <Lozenge text={match.status} /> : null}
+      <Text>{`${Math.round(match.score)}% match`}</Text>
+      {match.status ? <Text size="small">{`\u00b7 ${match.status}`}</Text> : null}
       {match.ageDays !== null ? <Text size="small">open {match.ageDays}d</Text> : null}
     </Inline>
     <Text>{match.summary}</Text>
