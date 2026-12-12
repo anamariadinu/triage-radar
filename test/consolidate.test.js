@@ -26,6 +26,7 @@ function fakeJira({
   issues = ISSUES,
   transitions = [DONE_TRANSITION],
   existingLinks = [],
+  closedKeys = [],
   failOn = null,
 } = {}) {
   const posts = [];
@@ -46,7 +47,10 @@ function fakeJira({
           summary: found.summary,
           description: null,
           labels: [],
-          status: { name: 'To Do' },
+          status: {
+            name: closedKeys.includes(found.key) ? 'Done' : 'To Do',
+            statusCategory: { key: closedKeys.includes(found.key) ? 'done' : 'new' },
+          },
           project: { key: key.slice(0, key.lastIndexOf('-')) },
           created: found.created,
           issuelinks: existingLinks,
@@ -109,14 +113,58 @@ test('a pair the scan does not rank is refused, with the reason', async () => {
   assert.equal(jira.posts.length, 0);
 });
 
-test('a pair already linked is not closed, and nothing is written', async () => {
+test('a pair already linked but still open can be finished, without linking again', async () => {
   const jira = fakeJira({
     existingLinks: [{ type: { name: 'Duplicate' }, outwardIssue: { key: 'TEST-2' } }],
+  });
+  const plan = await proposeConsolidation({ jiraGet: jira.jiraGet, issueKey: 'TEST-1', targetKey: 'TEST-2' });
+  assert.equal(plan.status, 'needs_confirmation');
+  assert.equal(plan.plan.link.exists, true);
+  assert.equal(jira.posts.length, 0, 'still nothing written while proposing');
+
+  const result = await consolidateDuplicate({
+    jiraGet: jira.jiraGet,
+    jiraPost: jira.jiraPost,
+    jiraPut: jira.jiraPut,
+    issueKey: 'TEST-1',
+    targetKey: 'TEST-2',
+    confirmed: true,
+  });
+  assert.equal(result.status, 'consolidated');
+  assert.ok(!jira.posts.some((p) => p.path === '/rest/api/3/issueLink'), 'no second link');
+  assert.deepEqual(result.steps.map((s) => s.step), ['link', 'comment', 'close']);
+});
+
+test('a pair already linked and already closed writes nothing', async () => {
+  const jira = fakeJira({
+    existingLinks: [{ type: { name: 'Duplicate' }, outwardIssue: { key: 'TEST-2' } }],
+    closedKeys: ['TEST-1'],
   });
   const plan = await proposeConsolidation({ jiraGet: jira.jiraGet, issueKey: 'TEST-1', targetKey: 'TEST-2' });
   assert.equal(plan.status, 'already_linked');
   assert.equal(plan.wrote, false);
   assert.equal(jira.posts.length, 0);
+});
+
+test('when the resolution is not on the transition screen, it is set right after closing', async () => {
+  const noResolutionScreen = {
+    id: '31',
+    name: 'Done',
+    to: { name: 'Done', statusCategory: { key: 'done' } },
+    fields: {},
+  };
+  const jira = fakeJira({ transitions: [noResolutionScreen] });
+  const result = await consolidateDuplicate({
+    jiraGet: jira.jiraGet,
+    jiraPost: jira.jiraPost,
+    jiraPut: jira.jiraPut,
+    issueKey: 'TEST-1',
+    targetKey: 'TEST-2',
+    confirmed: true,
+  });
+  assert.equal(result.status, 'consolidated');
+  assert.deepEqual(result.steps.map((s) => s.step), ['link', 'comment', 'close', 'resolution']);
+  assert.ok(jira.posts.some((p) => p.put === true), 'the resolution is set with a PUT');
 });
 
 test('a workflow with no done transition is reported, not half-done', async () => {

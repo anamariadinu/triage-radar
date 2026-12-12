@@ -117,15 +117,28 @@ export async function proposeConsolidation({ jiraGet, issueKey, targetKey }) {
   } catch (err) {
     // A failed check is not a reason to refuse: Jira answers the link call itself.
   }
+  // Already linked is not the same as already closed. If the link is there but the issue
+  // is still open (a close that failed halfway, or a link someone made by hand), the
+  // action should be able to finish the job instead of refusing.
   if (existing.linked) {
-    return {
-      status: 'already_linked',
-      wrote: false,
-      issueKey: checked.issueKey,
-      targetKey: checked.targetKey,
-      score: match.score,
-      text: `${checked.issueKey} is already linked to ${checked.targetKey} as a duplicate. Nothing was closed.`,
-    };
+    let current = null;
+    try {
+      current = await jiraGet(issuePath(checked.issueKey, 'status,resolution'));
+    } catch (err) {
+      current = null;
+    }
+    const category = current && current.fields && current.fields.status && current.fields.status.statusCategory;
+    const closed = category && category.key === 'done';
+    if (closed) {
+      return {
+        status: 'already_linked',
+        wrote: false,
+        issueKey: checked.issueKey,
+        targetKey: checked.targetKey,
+        score: match.score,
+        text: `${checked.issueKey} is already linked to ${checked.targetKey} as a duplicate and already closed. Nothing was written.`,
+      };
+    }
   }
 
   let target = null;
@@ -184,10 +197,19 @@ export async function proposeConsolidation({ jiraGet, issueKey, targetKey }) {
       summary: (target && target.fields && target.fields.summary) || match.summary || '',
       status: (target && target.fields && target.fields.status && target.fields.status.name) || '',
     },
-    link: { type: linkType.name, direction: `${checked.issueKey} duplicates ${checked.targetKey}` },
+    link: {
+      type: linkType.name,
+      direction: `${checked.issueKey} duplicates ${checked.targetKey}`,
+      exists: Boolean(existing.linked),
+    },
     comment,
     resolution,
-    transition: { id: transition.id, name: transition.name, toStatus: transition.toStatus },
+    transition: {
+      id: transition.id,
+      name: transition.name,
+      toStatus: transition.toStatus,
+      resolutionOnScreen: transition.resolutionOnScreen,
+    },
     untouched: [
       'fields (assignee, priority, labels, dates) are not copied from the target',
       'the target issue is not changed at all',
@@ -236,8 +258,12 @@ export async function consolidateDuplicate({ jiraGet, jiraPost, jiraPut, issueKe
 
   // 1. the duplicate link
   try {
-    await jiraPost(LINK_PATH, buildLinkBody({ issueKey: proposal.issueKey, targetKey: proposal.targetKey, typeName: plan.link.type }));
-    steps.push({ step: 'link', ok: true, text: `${proposal.issueKey} now duplicates ${proposal.targetKey} (type "${plan.link.type}").` });
+    if (plan.link.exists) {
+      steps.push({ step: 'link', ok: true, text: 'The duplicate link was already there; kept as it was.' });
+    } else {
+      await jiraPost(LINK_PATH, buildLinkBody({ issueKey: proposal.issueKey, targetKey: proposal.targetKey, typeName: plan.link.type }));
+      steps.push({ step: 'link', ok: true, text: `${proposal.issueKey} now duplicates ${proposal.targetKey} (type "${plan.link.type}").` });
+    }
   } catch (err) {
     const raw = message(err);
     if (/already exist|already linked/i.test(raw)) {
@@ -274,14 +300,36 @@ export async function consolidateDuplicate({ jiraGet, jiraPost, jiraPut, issueKe
     };
   }
 
-  // 3. the transition that closes it, with the resolution
+  // 3. the transition that closes it. Many workflows keep the resolution off the
+  // transition screen; then Jira rejects a resolution in the transition body, so the
+  // issue is moved first and the resolution is set right after.
+  const transitionUrl = transitionsPath(proposal.issueKey).replace('?expand=transitions.fields', '');
+  const resolutionValue = plan.resolution.id ? { id: plan.resolution.id } : { name: plan.resolution.name };
   try {
-    const body = {
-      transition: { id: plan.transition.id },
-      fields: { resolution: plan.resolution.id ? { id: plan.resolution.id } : { name: plan.resolution.name } },
-    };
-    await jiraPost(transitionsPath(proposal.issueKey).replace('?expand=transitions.fields', ''), body);
-    steps.push({ step: 'close', ok: true, text: `Closed through "${plan.transition.name}" with resolution "${plan.resolution.name}".` });
+    if (plan.transition.resolutionOnScreen) {
+      await jiraPost(transitionUrl, { transition: { id: plan.transition.id }, fields: { resolution: resolutionValue } });
+      steps.push({ step: 'close', ok: true, text: `Closed through "${plan.transition.name}" with resolution "${plan.resolution.name}".` });
+    } else {
+      await jiraPost(transitionUrl, { transition: { id: plan.transition.id } });
+      steps.push({ step: 'close', ok: true, text: `Closed through "${plan.transition.name}".` });
+      if (jiraPut) {
+        try {
+          await jiraPut(`/rest/api/3/issue/${encodeURIComponent(proposal.issueKey)}`, { fields: { resolution: resolutionValue } });
+          steps.push({ step: 'resolution', ok: true, text: `Resolution set to "${plan.resolution.name}".` });
+        } catch (err) {
+          steps.push({ step: 'resolution', ok: false, text: `Closed, but the resolution could not be set: ${message(err)}` });
+          return {
+            ...base,
+            status: 'consolidated_no_resolution',
+            wrote: true,
+            steps,
+            text:
+              `${proposal.issueKey} is linked, commented and closed, but the resolution could not be set ` +
+              `(${message(err)}). Set it by hand, or fix the workflow.`,
+          };
+        }
+      }
+    }
   } catch (err) {
     const raw = message(err);
     steps.push({ step: 'close', ok: false, text: `Jira refused the transition: ${raw}` });
