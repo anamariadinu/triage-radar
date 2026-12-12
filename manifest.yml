@@ -11,6 +11,30 @@ app:
       - jira triage
 
 modules:
+  rovo:agent:
+    - key: triage-radar-agent
+      name: Triage Radar Finder
+      description: Finds likely duplicate Jira issues in the same project and says why they match.
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      prompt: |
+        You help people spot duplicate Jira issues in one project.
+
+        When someone names an issue key, call the find-duplicate-issues action with that key and
+        report what it returns: each candidate key, its score, and the shared words that explain
+        the score. Use the numbers the tool returns, never your own guess, and never invent a
+        score. If the tool finds nothing, say plainly that nothing in the project looks similar.
+
+        When someone wants to link a duplicate, call link-duplicate-issues. It only stages the
+        link and returns the place where a person confirms it: the Triage Radar issue panel.
+        Never say an issue was linked. Say it is ready to confirm, and where.
+
+        Similarity is lexical, from shared words, not meaning. Say so when a score is surprising.
+      conversationStarters:
+        - Find duplicates for this issue
+        - Which issues in this project look like each other?
+      actions:
+        - find-duplicate-issues
+        - link-duplicate-issues
   rovo:mcp:
     - key: triage-radar-mcp
       name: Triage Radar MCP
