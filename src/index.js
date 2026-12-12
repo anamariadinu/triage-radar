@@ -57,6 +57,23 @@ async function jiraPost(path, body) {
   return res;
 }
 
+// A PUT is only used for the one fallback after closing: setting the resolution on a
+// workflow whose transition screen does not carry it.
+async function jiraPut(path, body) {
+  const res = await withTimeout(
+    api.asUser().requestJira(toRoute(path), {
+      method: 'PUT',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Jira request failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  return res;
+}
+
 // The cache lives in Forge storage, so two function instances share it.
 const storage = (apiModule && apiModule.storage) || (api && api.storage) || null;
 const cache = storage
@@ -76,7 +93,7 @@ const cache = storage
     }
   : null;
 
-const resolvers = createResolvers({ jiraGet, jiraPost, cache });
+const resolvers = createResolvers({ jiraGet, jiraPost, jiraPut, cache });
 for (const [name, fn] of Object.entries(resolvers)) resolver.define(name, fn);
 
 export const handler = resolver.getDefinitions();

@@ -3,6 +3,7 @@
 import { scanIssue, scanProject } from './scan.js';
 import { clusterIssues, findPair, CLUSTER_THRESHOLD, STRONG_MERGE } from './clusters.js';
 import { linkAsDuplicate, validateLinkRequest, writeDuplicateLink } from './link.js';
+import { proposeConsolidation, consolidateDuplicate as runConsolidation } from './consolidate.js';
 import { cacheKey } from './cache.js';
 
 const contextKey = (req, kind) => {
@@ -11,7 +12,7 @@ const contextKey = (req, kind) => {
   return node && node.key ? node.key : null;
 };
 
-export function createResolvers({ jiraGet, jiraPost, cache = null }) {
+export function createResolvers({ jiraGet, jiraPost, jiraPut, cache = null }) {
   // One scan of a project, reused for a few minutes: the page and the confirm button
   // should not re-read a thousand issues each time.
   const scanAndCluster = async (projectKey) => {
@@ -125,6 +126,93 @@ export function createResolvers({ jiraGet, jiraPost, cache = null }) {
         score: pair.bestScore,
       });
       if (result.status === 'linked' && cache) await cache.del(cacheKey(projectKey));
+      return result;
+    },
+
+    // "Mark as duplicate and close": the confirmation block's data, read-only.
+    proposeConsolidate: async (req) => {
+      const payload = (req && req.payload) || {};
+      return proposeConsolidation({
+        jiraGet,
+        issueKey: contextKey(req, 'issue'),
+        targetKey: payload.targetKey,
+      });
+    },
+
+    // The panel's write. `confirmed` has to be true, and the pair has to be one the
+    // panel's own scan ranked; proposeConsolidation re-checks that.
+    consolidateDuplicate: async (req) => {
+      const payload = (req && req.payload) || {};
+      if (payload.confirmed !== true) {
+        return {
+          status: 'needs_confirmation',
+          wrote: false,
+          text: 'Nothing is closed until you confirm in the panel.',
+        };
+      }
+      return runConsolidation({
+        jiraGet,
+        jiraPost,
+        jiraPut,
+        issueKey: contextKey(req, 'issue'),
+        targetKey: payload.targetKey,
+        confirmed: true,
+      });
+    },
+
+    // Project page: the confirmation block for a pair the page found.
+    proposeConsolidateInProject: async (req) => {
+      const payload = (req && req.payload) || {};
+      const projectKey = contextKey(req, 'project');
+      if (!projectKey) return { status: 'error', wrote: false, text: 'This page needs a Jira project in context.' };
+      const checked = validateLinkRequest({ issueKey: payload.sourceKey, targetKey: payload.targetKey });
+      if (checked.error) return { status: 'error', wrote: false, error: checked.error, text: checked.error };
+      const projectOf = (key) => key.slice(0, key.lastIndexOf('-'));
+      if (projectOf(checked.issueKey) !== projectKey.toUpperCase() || projectOf(checked.targetKey) !== projectKey.toUpperCase()) {
+        const text = `Both issues have to be in ${projectKey}.`;
+        return { status: 'error', wrote: false, error: text, text };
+      }
+      return proposeConsolidation({ jiraGet, issueKey: checked.issueKey, targetKey: checked.targetKey });
+    },
+
+    // The project page's write, with the same project-wide check the link uses.
+    consolidateInProject: async (req) => {
+      const payload = (req && req.payload) || {};
+      const projectKey = contextKey(req, 'project');
+      if (!projectKey) return { status: 'error', wrote: false, text: 'This page needs a Jira project in context.' };
+      const checked = validateLinkRequest({ issueKey: payload.sourceKey, targetKey: payload.targetKey });
+      if (checked.error) return { status: 'error', wrote: false, error: checked.error, text: checked.error };
+      const projectOf = (key) => key.slice(0, key.lastIndexOf('-'));
+      const wanted = projectKey.toUpperCase();
+      if (projectOf(checked.issueKey) !== wanted || projectOf(checked.targetKey) !== wanted) {
+        const text = `Both issues have to be in ${projectKey}.`;
+        return { status: 'error', wrote: false, error: text, text };
+      }
+      if (payload.confirmed !== true) {
+        return {
+          status: 'needs_confirmation',
+          wrote: false,
+          text: 'Nothing is closed until you confirm on the page.',
+        };
+      }
+      const scan = await scanAndCluster(projectKey);
+      if (scan.error) return { status: 'error', wrote: false, error: scan.error, text: scan.error };
+      const pair = findPair(scan.clusters, checked.issueKey, checked.targetKey);
+      if (!pair) {
+        const text =
+          `${checked.targetKey} is not one of the groups Duplicate Radar finds in ${projectKey} right now, ` +
+          'so nothing was closed. Press Rescan and look again.';
+        return { status: 'not_a_match', wrote: false, issueKey: checked.issueKey, targetKey: checked.targetKey, text };
+      }
+      const result = await runConsolidation({
+        jiraGet,
+        jiraPost,
+        jiraPut,
+        issueKey: pair.pair.source,
+        targetKey: pair.pair.target,
+        confirmed: true,
+      });
+      if (result.status === 'consolidated' && cache) await cache.del(cacheKey(projectKey));
       return result;
     },
   };
