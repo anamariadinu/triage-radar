@@ -30,7 +30,7 @@ npm install
 npm test
 ```
 
-71 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules, the grouping rules and the shape of both tool results.
+76 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules, the grouping rules, the shape of both tool results, and the Rovo agent the panel opens.
 
 ## Deploy and install
 
