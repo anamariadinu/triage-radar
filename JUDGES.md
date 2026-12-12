@@ -37,7 +37,9 @@ grouping rules and the exact shape of the tool result an agent receives.
    write, a duplicate link, and only after a person confirms it). It asks for nothing else.
 4. Open any issue in a project with a few issues. A **Triage Radar** panel appears on the
    right, listing the issues in that project that look most like the one you are reading,
-   with the score and the shared words. The project page is under **Apps → Duplicate Radar**.
+   with the score and the shared words. The project page is the **Duplicate Radar** tab in the
+   project's tab row (it can sit under **More** when the row is full), or straight at
+   `/jira/core/projects/<KEY>/apps/<appId>/<environmentId>`.
 
 ## 3. Call it from Rovo (about 1 minute)
 
