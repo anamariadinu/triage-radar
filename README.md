@@ -32,6 +32,23 @@ npm test
 
 76 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules, the grouping rules, the shape of both tool results, and the Rovo agent the panel opens.
 
+## Measure the accuracy
+
+`accuracy/` holds a labelled set of 60 tickets (1,770 pairs, 25 of them duplicates: 9 real
+tickets from the demo project and 51 written in its style) and the script that runs this
+repository's own detector on it at the thresholds the app uses. No Atlassian account, no
+network, no `npm install`:
+
+```
+node accuracy/accuracy.mjs
+```
+
+It prints precision, recall and F1 for the full set, for the 9 real tickets alone and for the
+same set below the 50-ticket guard, plus the per-category breakdown, and writes `pairs.csv`
+with every pair. The measured numbers, why the misses happen and what the set does not cover
+are in `accuracy/REPORT.md`: 100% precision and 28% recall on the 60 tickets, 60% recall on
+the 9 real ones.
+
 ## Deploy and install
 
 Needs an Atlassian account and the Forge CLI:
