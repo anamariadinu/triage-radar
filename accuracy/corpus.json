@@ -1,0 +1,973 @@
+{
+ "meta": {
+  "name": "Triage Radar - labelled duplicate-pair set",
+  "built": "2026-12-12",
+  "site": "one-atlas-vrjw.atlassian.net",
+  "project": "DESIGN",
+  "real_issues": 9,
+  "synthetic_issues": 51,
+  "total": 60,
+  "labeler": "Instinct (agent), pe baza tichetelor reale si a grupurilor scrise intentionat",
+  "note": "Tichetele reale sunt citite prin REST GET din proiectul DESIGN (fara nicio scriere). Cele sintetice sunt scrise in stilul proiectului.",
+  "sensitivity": {
+   "note": "The script derives two smaller sets from this file so the whole measurement lives in one file.",
+   "belowThresholdDrop": [
+    "SYN-38",
+    "SYN-40",
+    "SYN-42",
+    "SYN-44",
+    "SYN-45",
+    "SYN-46",
+    "SYN-47",
+    "SYN-48",
+    "SYN-49",
+    "SYN-50",
+    "SYN-51"
+   ],
+   "designOnlyPrefix": "DESIGN-"
+  }
+ },
+ "issues": [
+  {
+   "key": "DESIGN-1",
+   "summary": "Create prototype for new video for overwatch",
+   "description": "please provide new launch video",
+   "created": "2023-03-27T13:02:51.072-0400",
+   "status": "To Do",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-2",
+   "summary": "Create prototype for new design for x game",
+   "description": "add this art",
+   "created": "2023-03-27T13:48:50.847-0400",
+   "status": "Concepting",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-3",
+   "summary": "Create prototype for new design work for this system",
+   "description": "need to have more art here",
+   "created": "2023-03-30T12:46:02.011-0400",
+   "status": "To Do",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-4",
+   "summary": "Dev support requested for new design work for this system",
+   "description": "need to have more art here",
+   "created": "2023-03-30T12:46:02.017-0400",
+   "status": "To Do",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-5",
+   "summary": "Create prototype for New logo update",
+   "description": "Work on prototype for EAP new logo",
+   "created": "2023-06-16T15:28:53.251-0400",
+   "status": "To Do",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-6",
+   "summary": "Dev support requested for New logo update",
+   "description": "Work on prototype for EAP new logo",
+   "created": "2023-06-16T15:28:53.421-0400",
+   "status": "Launch",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-7",
+   "summary": "Dev support requested for New logo update",
+   "description": "Work on prototype for EAP new logo",
+   "created": "2023-06-16T15:34:51.021-0400",
+   "status": "To Do",
+   "type": "Story",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-8",
+   "summary": "New logo animation lags on the launch video intro",
+   "description": "",
+   "created": "2026-12-11T01:52:27.374-0500",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "DESIGN-9",
+   "summary": "Logo animation stutters at the start of the launch video",
+   "description": "",
+   "created": "2026-12-11T01:53:03.321-0500",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-1",
+   "summary": "Export button missing on the brand asset page",
+   "description": "no way to download the assets from this page, please add an export button",
+   "created": "2026-09-02T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-2",
+   "summary": "Brand asset page has no export button",
+   "description": "no export button on the brand asset page, designers need to download the files",
+   "created": "2026-09-03T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-3",
+   "summary": "Export button not showing on brand asset page",
+   "description": "checked in chrome and safari, the export button is not there",
+   "created": "2026-09-05T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-4",
+   "summary": "Figma file for onboarding screens is out of date",
+   "description": "the onboarding file still has the old 3-step flow, needs to be synced with the current build",
+   "created": "2026-09-08T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-5",
+   "summary": "Onboarding screens Figma file outdated",
+   "description": "onboarding figma is behind the current screens, please update",
+   "created": "2026-09-09T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-6",
+   "summary": "Update hero banner copy on the pricing page",
+   "description": "new copy: start free, upgrade when the team grows",
+   "created": "2026-09-11T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-7",
+   "summary": "Hero banner copy on pricing page needs an update",
+   "description": "please change the banner text to the approved version from the launch doc",
+   "created": "2026-09-12T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-8",
+   "summary": "Broken image on the careers page header",
+   "description": "the header image shows a broken file icon",
+   "created": "2026-09-15T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-9",
+   "summary": "Careers page header image is broken",
+   "description": "header asset does not load, broken icon instead",
+   "created": "2026-09-15T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-10",
+   "summary": "Add dark mode to the style guide",
+   "description": "we need a dark mode section with the token values",
+   "created": "2026-09-18T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-11",
+   "summary": "Style guide needs a dark mode section",
+   "description": "dark mode is not documented in the style guide yet",
+   "created": "2026-09-19T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-12",
+   "summary": "Logo files requested in SVG for the press kit",
+   "description": "press kit only has PNG, add the SVG versions of the logo",
+   "created": "2026-09-22T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-13",
+   "summary": "Press kit needs SVG versions of the logo",
+   "description": "please upload the SVG logo files to the press kit folder",
+   "created": "2026-09-23T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-14",
+   "summary": "Video intro freezes when the promo starts",
+   "description": "playback stops for two seconds right after the title card and then jumps",
+   "created": "2026-09-25T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-15",
+   "summary": "Playback stalls right at the beginning of the launch clip",
+   "description": "the first seconds of the launch clip lock up on both chrome and safari",
+   "created": "2026-09-26T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-16",
+   "summary": "Colour looks washed out on the printed brochure",
+   "description": "the printed brochure is noticeably paler than the PDF proof",
+   "created": "2026-09-28T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-17",
+   "summary": "Brochure came back from the printer with faded ink",
+   "description": "print run looks faded compared to the screen version we approved",
+   "created": "2026-09-29T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-18",
+   "summary": "Icon set does not match the new brand",
+   "description": "the toolbar still uses the old rounded icons",
+   "created": "2026-10-01T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-19",
+   "summary": "Old pictograms still used in the toolbar",
+   "description": "toolbar pictograms are the pre-rebrand ones",
+   "created": "2026-10-02T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-20",
+   "summary": "Deployment of the new landing page blocked by missing copy",
+   "description": "we cannot ship the landing page until marketing sends the final wording",
+   "created": "2026-10-04T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-21",
+   "summary": "Landing page launch waits on final wording from marketing",
+   "description": "launch is held because the copy is not final",
+   "created": "2026-10-05T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-22",
+   "summary": "Search field on the docs site returns nothing",
+   "description": "every query comes back empty, even for pages that exist",
+   "created": "2026-10-07T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-23",
+   "summary": "Docs site lookup gives zero results for any query",
+   "description": "the search box never finds anything",
+   "created": "2026-10-08T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-24",
+   "summary": "Logo too small on invoice",
+   "description": "",
+   "created": "2026-10-10T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-25",
+   "summary": "Invoice logo too small",
+   "description": "",
+   "created": "2026-10-11T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-26",
+   "summary": "Export to PDF fails",
+   "description": "",
+   "created": "2026-10-12T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-27",
+   "summary": "PDF export fails",
+   "description": "",
+   "created": "2026-10-13T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-28",
+   "summary": "Font mismatch in email template",
+   "description": "",
+   "created": "2026-10-14T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-29",
+   "summary": "Email template font mismatch",
+   "description": "",
+   "created": "2026-10-15T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-30",
+   "summary": "Missing alt text on images",
+   "description": "",
+   "created": "2026-10-16T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-31",
+   "summary": "Images missing alt text",
+   "description": "",
+   "created": "2026-10-17T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-32",
+   "summary": "Butonul de export lipseste de pe pagina de brand",
+   "description": "nu se poate descarca nimic de pe pagina de brand",
+   "created": "2026-10-18T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-33",
+   "summary": "Pagina de brand nu are buton de export",
+   "description": "lipseste butonul de descarcare",
+   "created": "2026-10-19T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-34",
+   "summary": "Videoclipul de lansare se blocheaza la inceput",
+   "description": "se opreste dupa primele secunde si apoi sare",
+   "created": "2026-10-20T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-35",
+   "summary": "Clipul promo se opreste imediat dupa start",
+   "description": "dupa titlu, clipul se blocheaza",
+   "created": "2026-10-21T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-36",
+   "summary": "Logo-ul apare prea mic pe factura",
+   "description": "",
+   "created": "2026-10-22T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-37",
+   "summary": "Factura are logo-ul prea mic",
+   "description": "",
+   "created": "2026-10-23T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-38",
+   "summary": "Export button missing on the press kit page",
+   "description": "no download control on the press kit page either",
+   "created": "2026-09-06T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-39",
+   "summary": "Create prototype for new video for Apex Legends",
+   "description": "please provide a launch video prototype",
+   "created": "2026-09-07T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-40",
+   "summary": "New logo animation lags on the mobile app splash",
+   "description": "the same animation stutters on the splash screen",
+   "created": "2026-09-30T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-41",
+   "summary": "Colour looks washed out on the printed poster",
+   "description": "poster came back paler than the proof",
+   "created": "2026-10-03T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-42",
+   "summary": "Onboarding screens Figma file has wrong spacing",
+   "description": "spacing in the figma file does not match the build",
+   "created": "2026-10-06T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-43",
+   "summary": "Dark mode section in style guide has wrong token names",
+   "description": "the tokens are named differently than in the build",
+   "created": "2026-10-09T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-44",
+   "summary": "Brand guidelines deck needs a new cover",
+   "description": "cover still shows the 2024 key visual",
+   "created": "2026-10-24T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-45",
+   "summary": "Icon request: settings and billing glyphs",
+   "description": "two new glyphs for the settings and billing menus",
+   "created": "2026-10-25T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-46",
+   "summary": "Colour contrast fails on the checkout form",
+   "description": "labels are too light on the checkout form",
+   "created": "2026-10-26T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-47",
+   "summary": "Add alt text to the pricing illustration",
+   "description": "the pricing page illustration has no description",
+   "created": "2026-10-27T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-48",
+   "summary": "Weekly design review notes are not posted",
+   "description": "notes from the weekly review are missing from the wiki",
+   "created": "2026-10-28T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-49",
+   "summary": "Figma access for the new contractor",
+   "description": "please give the new contractor edit access to the brand library",
+   "created": "2026-10-29T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-50",
+   "summary": "Export presets for the social team",
+   "description": "social needs its own export presets in the asset library",
+   "created": "2026-10-30T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  },
+  {
+   "key": "SYN-51",
+   "summary": "Broken link in the brand guidelines deck",
+   "description": "page 12 links to a deleted figma file",
+   "created": "2026-10-31T10:00:00.000+0300",
+   "status": "To Do",
+   "type": "Task",
+   "labels": []
+  }
+ ],
+ "duplicateGroups": [
+  {
+   "id": "R1",
+   "category": "real",
+   "certain": true,
+   "keys": [
+    "DESIGN-6",
+    "DESIGN-7"
+   ],
+   "note": "texte identice"
+  },
+  {
+   "id": "R2",
+   "category": "real",
+   "certain": true,
+   "keys": [
+    "DESIGN-8",
+    "DESIGN-9"
+   ],
+   "note": "Duplicate link in Jira"
+  },
+  {
+   "id": "R3",
+   "category": "real",
+   "certain": false,
+   "keys": [
+    "DESIGN-3",
+    "DESIGN-4"
+   ],
+   "note": "design vs dev support pe acelasi work (ENGS-26)"
+  },
+  {
+   "id": "R4",
+   "category": "real",
+   "certain": false,
+   "keys": [
+    "DESIGN-5",
+    "DESIGN-6",
+    "DESIGN-7"
+   ],
+   "note": "design vs dev support pe acelasi work EAP logo (ENGS-29)"
+  },
+  {
+   "id": "S5",
+   "category": "obvious",
+   "certain": true,
+   "keys": [
+    "SYN-1",
+    "SYN-2",
+    "SYN-3"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S6",
+   "category": "obvious",
+   "certain": true,
+   "keys": [
+    "SYN-4",
+    "SYN-5"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S7",
+   "category": "obvious",
+   "certain": true,
+   "keys": [
+    "SYN-6",
+    "SYN-7"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S8",
+   "category": "obvious",
+   "certain": true,
+   "keys": [
+    "SYN-8",
+    "SYN-9"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S9",
+   "category": "obvious",
+   "certain": true,
+   "keys": [
+    "SYN-10",
+    "SYN-11"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S10",
+   "category": "obvious",
+   "certain": true,
+   "keys": [
+    "SYN-12",
+    "SYN-13"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S11",
+   "category": "hard",
+   "certain": true,
+   "keys": [
+    "SYN-14",
+    "SYN-15"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S12",
+   "category": "hard",
+   "certain": true,
+   "keys": [
+    "SYN-16",
+    "SYN-17"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S13",
+   "category": "hard",
+   "certain": true,
+   "keys": [
+    "SYN-18",
+    "SYN-19"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S14",
+   "category": "hard",
+   "certain": true,
+   "keys": [
+    "SYN-20",
+    "SYN-21"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S15",
+   "category": "hard",
+   "certain": true,
+   "keys": [
+    "SYN-22",
+    "SYN-23"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S16",
+   "category": "short",
+   "certain": true,
+   "keys": [
+    "SYN-24",
+    "SYN-25"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S17",
+   "category": "short",
+   "certain": true,
+   "keys": [
+    "SYN-26",
+    "SYN-27"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S18",
+   "category": "short",
+   "certain": true,
+   "keys": [
+    "SYN-28",
+    "SYN-29"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S19",
+   "category": "short",
+   "certain": true,
+   "keys": [
+    "SYN-30",
+    "SYN-31"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S20",
+   "category": "romanian",
+   "certain": true,
+   "keys": [
+    "SYN-32",
+    "SYN-33"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S21",
+   "category": "romanian",
+   "certain": true,
+   "keys": [
+    "SYN-34",
+    "SYN-35"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  },
+  {
+   "id": "S22",
+   "category": "romanian",
+   "certain": true,
+   "keys": [
+    "SYN-36",
+    "SYN-37"
+   ],
+   "note": "cerere depusa de mai multe ori"
+  }
+ ],
+ "duplicatePairs": [
+  {
+   "a": "DESIGN-6",
+   "b": "DESIGN-7",
+   "category": "real",
+   "certain": true,
+   "note": "texte identice: aceeasi descriere, summary diferit doar prin prefix"
+  },
+  {
+   "a": "DESIGN-8",
+   "b": "DESIGN-9",
+   "category": "real",
+   "certain": true,
+   "note": "legate ca Duplicate in Jira pe site"
+  },
+  {
+   "a": "DESIGN-3",
+   "b": "DESIGN-4",
+   "category": "real",
+   "certain": false,
+   "note": "acelasi work (ENGS-26): descriere identica, design vs dev support"
+  },
+  {
+   "a": "DESIGN-5",
+   "b": "DESIGN-6",
+   "category": "real",
+   "certain": false,
+   "note": "acelasi work EAP logo (ENGS-29): design vs dev support"
+  },
+  {
+   "a": "DESIGN-5",
+   "b": "DESIGN-7",
+   "category": "real",
+   "certain": false,
+   "note": "acelasi work EAP logo (ENGS-29): design vs dev support"
+  },
+  {
+   "a": "SYN-1",
+   "b": "SYN-2",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-1",
+   "b": "SYN-3",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-2",
+   "b": "SYN-3",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-4",
+   "b": "SYN-5",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-6",
+   "b": "SYN-7",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-8",
+   "b": "SYN-9",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-10",
+   "b": "SYN-11",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-12",
+   "b": "SYN-13",
+   "category": "obvious",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-14",
+   "b": "SYN-15",
+   "category": "hard",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-16",
+   "b": "SYN-17",
+   "category": "hard",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-18",
+   "b": "SYN-19",
+   "category": "hard",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-20",
+   "b": "SYN-21",
+   "category": "hard",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-22",
+   "b": "SYN-23",
+   "category": "hard",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-24",
+   "b": "SYN-25",
+   "category": "short",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-26",
+   "b": "SYN-27",
+   "category": "short",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-28",
+   "b": "SYN-29",
+   "category": "short",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-30",
+   "b": "SYN-31",
+   "category": "short",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-32",
+   "b": "SYN-33",
+   "category": "romanian",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-34",
+   "b": "SYN-35",
+   "category": "romanian",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  },
+  {
+   "a": "SYN-36",
+   "b": "SYN-37",
+   "category": "romanian",
+   "certain": true,
+   "note": "grup sintetic: aceeasi cerere depusa de mai multe ori"
+  }
+ ]
+}
