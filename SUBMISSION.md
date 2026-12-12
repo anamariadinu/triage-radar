@@ -78,15 +78,16 @@ detection is exactly the kind of task where "it looked plausible" is the failure
 
 The project is built on Atlassian Forge and integrates with Jira. It declares the
 `rovo:mcp` module and two `action` modules, so the scan is described to Rovo as a tool with
-declared inputs, and a Rovo Studio agent with the tool attached calls it and answers from our
-own JSON. That agent is the route the demo uses. The external MCP route, where a third-party
+declared inputs, and the app's own Rovo agent, **Triage Radar Finder**, calls it and answers
+from our own JSON. The panel button opens that agent with the question already written, and
+`@Triage Radar Finder` reaches it from Rovo chat. The external MCP route, where a third-party
 MCP client connects to the app through the Atlassian MCP server, is **not enabled on the demo
 site**: the OAuth callback is not accepted there, so we do not claim it works.
 
 It also ships `jira:issuePanel` and `jira:projectPage` modules, so the same engine is
 available inside the Jira issue view and as a project-wide grouped view. It is deployed to
-the production environment, installed on a Jira Cloud site, and was verified end to end in a
-Rovo Studio agent chat before recording the demo.
+the production environment, installed on a Jira Cloud site, and was verified end to end there
+before recording the demo.
 
 ## What's next
 
