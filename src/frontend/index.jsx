@@ -139,8 +139,53 @@ const App = () => {
   const [linked, setLinked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [closePlan, setClosePlan] = useState(null);
 
   const rovoEnabled = useRovoAgent();
+
+  // The panel's confirmation step for "Mark as duplicate and close": first a read-only
+  // proposal, shown in full, and only the confirm button writes anything.
+  const askClose = useCallback(async (targetKey) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const data = await invoke('proposeConsolidate', { targetKey });
+      if (data && data.status === 'needs_confirmation') {
+        setClosePlan({ targetKey, data });
+      } else {
+        setNotice({
+          appearance: data && data.status === 'error' ? 'error' : 'warning',
+          text: (data && (data.text || data.error)) || 'Nothing to close.',
+        });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const confirmClose = useCallback(async (targetKey) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await invoke('consolidateDuplicate', { targetKey, confirmed: true });
+      if (result && (result.status === 'consolidated' || result.status === 'consolidated_no_resolution')) {
+        setLinked((keys) => (keys.includes(targetKey) ? keys : [...keys, targetKey]));
+        setNotice({
+          appearance: result.status === 'consolidated' ? 'success' : 'warning',
+          text: result.text,
+        });
+      } else {
+        setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was closed.' });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setClosePlan(null);
+      setBusy(false);
+    }
+  }, []);
 
   const askAgent = useCallback(async (issueKey) => {
     try {
