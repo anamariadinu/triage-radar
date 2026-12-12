@@ -6,11 +6,12 @@ issue, and the **Duplicate Radar** page that groups a whole project's issues.
 
 ## Current state
 
-- Deployed to the production environment, Forge app version 5.13.0, installed on the
-  development site `one-atlas-vrjw.atlassian.net`; the demo was recorded against that site.
-- Verified end to end: in a Rovo Studio agent chat, the tool was called with `DESIGN-8` and
-  returned our own JSON (5 ranked matches, scores 50 / 30 / 20 / 17 / 17).
-- 71 tests pass locally with no Atlassian account (`npm test`).
+- Deployed to the production environment and installed on the demo site
+  `one-atlas-vrjw.atlassian.net`; the demo was recorded against that site.
+- Verified end to end on production: the panel button opens the Rovo chat on the app's own
+  agent, and the agent answers with our own numbers for `DESIGN-8` (5 ranked matches, scores
+  50 / 30 / 20 / 17 / 17). `@Triage Radar Finder` in Rovo chat reaches the same agent.
+- 76 tests pass locally with no Atlassian account (`npm test`).
 - Source is public: https://github.com/anamariadinu/triage-radar (MIT).
 - Not published to the Atlassian Marketplace, and there is no public install link in this
   repository. To run it yourself, deploy from source (step 2).
@@ -38,21 +39,28 @@ grouping rules and the exact shape of the tool result an agent receives.
    right, listing the issues in that project that look most like the one you are reading,
    with the score and the shared words. The project page is under **Apps → Duplicate Radar**.
 
-## 3. Call it from Rovo (about 2 minutes)
+## 3. Call it from Rovo (about 1 minute)
 
-1. In the same site, open Rovo Studio and create (or edit) an agent.
-2. Add the tool **Find duplicate issues** (from the Triage Radar app) and publish the agent.
-3. Ask it in plain language: `Find duplicates for <PROJECT>-<NUMBER>`, using an issue key
-   from a project with a handful of issues.
-4. The agent calls the tool and answers with the ranked matches. The raw tool result is
-   JSON: `issueKey`, `projectKey`, `scanned`, `matches[]` (each with `key`, `summary`,
-   `status`, `score`, `sharedTerms`, `onlyHere`, `onlyThere`, `alreadyLinked`, `ageDays`)
-   and a `text` summary.
+The app brings its own Rovo agent, **Triage Radar Finder**, so there is nothing to create,
+publish or configure. Two ways in, both on the same agent:
+
+1. Open an issue in a project with a few issues and press **Ask Triage Radar Finder** in the
+   Triage Radar panel. The Rovo chat opens on that agent with the question already written.
+2. Or open Rovo chat yourself, type `@Triage Radar Finder`, then
+   `Find duplicates for <PROJECT>-<NUMBER>`.
+
+The agent calls the tool and answers with the ranked matches. The raw tool result is
+JSON: `issueKey`, `projectKey`, `scanned`, `matches[]` (each with `key`, `summary`,
+`status`, `score`, `sharedTerms`, `onlyHere`, `onlyThere`, `alreadyLinked`, `ageDays`)
+and a `text` summary.
+
+Rovo's default chat, with no agent named, does not have the app's tools. That is how
+Atlassian scopes them: a tool belongs to an agent, not to the generic chat. Naming the agent,
+or pressing the button, is what puts the tools in the conversation.
 
 The manifest also declares a `rovo:mcp` module, so the same tools can be exposed through the
 Atlassian MCP server. That external route is **not enabled on the demo site** (the OAuth
-callback is not accepted there), so the working path, and the one the demo uses, is the
-Studio agent above.
+callback is not accepted there), so the working path is the app's own agent, above.
 
 ## What to look for
 

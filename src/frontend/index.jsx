@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
   Text, Heading, Stack, Inline, Box, SectionMessage, Spinner, Link, Button, Strong, Lozenge,
 } from '@forge/react';
-import { invoke, view } from '@forge/bridge';
+import { invoke, view, rovo } from '@forge/bridge';
 import { pickView } from '../lib/view.js';
+import { buildAgentRequest } from '../lib/rovo.js';
 import { rankSimilar } from '../lib/similarity.js';
 
 // Colour rule, the same in the panel and on the page:
@@ -63,12 +64,46 @@ const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfir
   </Box>
 );
 
+// The button that hands the question to our own Rovo agent, so nobody has to type
+// "@Triage Radar Finder". It only shows when Rovo is actually on for this site.
+const useRovoAgent = () => {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    rovo
+      .isEnabled()
+      .then((on) => {
+        if (alive) setEnabled(Boolean(on));
+      })
+      .catch(() => {
+        if (alive) setEnabled(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return enabled;
+};
+
 const App = () => {
   const [state, setState] = useState({ status: 'loading' });
   const [pending, setPending] = useState(null);
   const [linked, setLinked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+
+  const rovoEnabled = useRovoAgent();
+
+  const askAgent = useCallback(async (issueKey) => {
+    try {
+      await rovo.open(buildAgentRequest(issueKey));
+    } catch (err) {
+      setNotice({
+        appearance: 'error',
+        text: `Could not open the Rovo chat: ${String(err && err.message ? err.message : err)}`,
+      });
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
@@ -157,7 +192,14 @@ const App = () => {
           threshold={data.threshold}
         />
       ))}
-      <Button appearance="subtle" onClick={load}>Rescan</Button>
+      <Inline space="space.100" alignBlock="center">
+        <Button appearance="subtle" onClick={load}>Rescan</Button>
+        {rovoEnabled ? (
+          <Button appearance="subtle" onClick={() => askAgent(data.issueKey)}>
+            Ask Triage Radar Finder
+          </Button>
+        ) : null}
+      </Inline>
     </Stack>
   );
 };

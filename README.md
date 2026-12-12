@@ -4,7 +4,7 @@ A Forge app for Jira Cloud that answers one question: **which issues in this pro
 
 It ships two tools, declared in the manifest: `find-duplicate-issues` ranks the issues that look like this one, and `link-duplicate-issues` stages a duplicate link without writing anything. A Jira issue panel shows the same ranking to the person reading the issue, and a Duplicate Radar project page shows it grouped across the whole project. The only write in the app is a duplicate link, and only after a person confirms it in the panel or on the page.
 
-How the tools are reached today: a Rovo Studio agent with both tools attached calls them, and that is what the demo shows. The `rovo:mcp` module is declared in the manifest, but the external MCP route is not enabled on the demo site, so this README does not claim it works.
+How the tools are reached: the app brings its own Rovo agent, **Triage Radar Finder**. Pressing **Ask Triage Radar Finder** in the issue panel opens the Rovo chat on that agent with the question already written, and `@Triage Radar Finder` in Rovo chat reaches the same agent. Rovo's default chat, with no agent named, does not have an app's tools: Atlassian gives them to an agent. The `rovo:mcp` module is declared in the manifest as well, but the external MCP route is not enabled on the demo site, so this README does not claim it works.
 
 The score is TF-IDF cosine similarity computed inside the Forge function. No model call, no embeddings, no external service, no per-request cost. The same input always gives the same ranking, and every match carries the terms that produced it.
 
@@ -30,7 +30,7 @@ npm install
 npm test
 ```
 
-71 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules, the grouping rules and the shape of both tool results.
+76 tests cover the similarity engine, the Jira read layer (against a fake Jira), the link rules, the grouping rules, the shape of both tool results, and the Rovo agent the panel opens.
 
 ## Deploy and install
 
@@ -60,7 +60,7 @@ The app asks for `read:jira-work` and `write:jira-work`: reads run as the app, a
 
 ## Status
 
-Deployed to the production environment, version 5.13.0, and verified end to end in a Rovo Studio agent chat. Not published to the Atlassian Marketplace. The `version` in `package.json` carries the same number today (5.13.0), but Forge increments its own counter on every deploy, so the two can drift: the Forge version is the one that matters.
+Deployed to the production environment and installed on the demo site, and verified end to end there: the panel button opens the Rovo chat on the app's agent, and it answers with our scores. Not published to the Atlassian Marketplace. Forge keeps its own version counter and increments it on every deploy, so `package.json` and the deployed version can drift; the Forge one is the one that matters.
 
 ## License
 
