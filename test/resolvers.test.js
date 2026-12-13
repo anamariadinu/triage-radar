@@ -253,3 +253,82 @@ test('a pair that is already linked is marked on the page', async () => {
   const data = await resolvers.getProjectClusters(projectReq({}));
   assert.equal(data.clusters[0].alreadyLinked, true);
 });
+
+// The project page's confirm step used to re-check the pair with the panel's small recent
+// window, so an old pair the page itself had found was refused with "not among the issues
+// Triage Radar ranks as similar". The page's own scan is the evidence; these tests pin
+// that down for the confirmation block and for the write.
+function oldPairProject() {
+  // More issues than the panel's recent window, so the pair below sits outside it.
+  const issues = [];
+  for (let i = 0; i < 348; i += 1) {
+    issues.push({
+      key: `OLD-${i + 1}`,
+      summary: `Printer toner replacement schedule number ${i + 1}`,
+      created: new Date(Date.UTC(2026, 11, 1, 10, i)).toISOString(),
+    });
+  }
+  issues.push({ key: 'OLD-199', summary: 'Requesting guest Wi-Fi account for the visitor', created: '2026-11-01T10:00:00.000Z' });
+  issues.push({ key: 'OLD-200', summary: 'Requesting guest Wi-Fi account for a visitor', created: '2026-11-02T10:00:00.000Z' });
+  return issues;
+}
+
+const DONE = {
+  id: '31',
+  name: 'Done',
+  to: { name: 'Done', statusCategory: { key: 'done' } },
+  fields: { resolution: { required: false, allowedValues: [{ id: '10001', name: 'Duplicate' }] } },
+};
+
+function withTransitions(jira) {
+  return {
+    ...jira,
+    jiraGet: async (path) => {
+      if (path.includes('/transitions')) return { transitions: [DONE] };
+      return jira.jiraGet(path);
+    },
+  };
+}
+
+test('the confirmation block opens for a pair older than the panel window', async () => {
+  const jira = withTransitions(fakeJira({ issues: oldPairProject() }));
+  const resolvers = createResolvers(jira);
+  const proposal = await resolvers.proposeConsolidateInProject(
+    projectReq({ sourceKey: 'OLD-200', targetKey: 'OLD-199' }, 'OLD'),
+  );
+  assert.equal(proposal.status, 'needs_confirmation');
+  assert.equal(proposal.wrote, false);
+  assert.equal(proposal.plan.closes.key, 'OLD-200');
+  assert.equal(proposal.plan.duplicateOf.key, 'OLD-199');
+  assert.equal(proposal.plan.resolution.name, 'Duplicate');
+  assert.equal(jira.posts.length, 0, 'nothing is written by the confirmation step');
+});
+
+test('the project page closes that same old pair when the person confirms', async () => {
+  const jira = withTransitions(fakeJira({ issues: oldPairProject() }));
+  const puts = [];
+  const resolvers = createResolvers({
+    ...jira,
+    jiraPut: async (path, body) => {
+      puts.push({ path, body });
+      return { ok: true };
+    },
+  });
+  const result = await resolvers.consolidateInProject(
+    projectReq({ confirmed: true, sourceKey: 'OLD-200', targetKey: 'OLD-199' }, 'OLD'),
+  );
+  assert.equal(result.status, 'consolidated');
+  assert.ok(jira.posts.find((p) => p.path.includes('/transitions')), 'the closing transition was posted');
+  assert.equal(jira.posts.filter((p) => p.path.includes('/comment')).length, 1);
+  assert.equal(puts.length, 0, 'the resolution was on the transition screen, so no separate PUT');
+});
+
+test('a pair the project scan does not find is still refused, with the reason', async () => {
+  const jira = withTransitions(fakeJira());
+  const resolvers = createResolvers(jira);
+  const proposal = await resolvers.proposeConsolidateInProject(
+    projectReq({ sourceKey: 'DESIGN-2', targetKey: 'DESIGN-3' }),
+  );
+  assert.equal(proposal.status, 'not_a_match');
+  assert.match(proposal.text, /nothing will be closed/);
+});

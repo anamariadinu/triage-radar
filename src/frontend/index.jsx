@@ -21,7 +21,43 @@ const StatusTag = ({ alreadyLinked, score, threshold }) => {
   return <Lozenge appearance={status.appearance}>{status.text}</Lozenge>;
 };
 
-const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfirm, threshold }) => (
+
+// What "Mark as duplicate and close" will do, spelled out before it does it. Nothing here
+// is written until the person presses the confirm button: the plan comes from a read-only
+// call to Jira.
+const ClosePlan = ({ data, busy, onConfirm, onCancel }) => {
+  const plan = data && data.plan;
+  if (!plan) return null;
+  return (
+    <Box padding="space.100">
+      <SectionMessage appearance="warning" title="This changes Jira">
+        <Stack space="space.050">
+          <Text size="small">
+            {`Closes `}<Strong>{plan.closes.key}</Strong>{` as a duplicate of `}
+            <Strong>{plan.duplicateOf.key}</Strong>
+            {plan.duplicateOf.summary ? ` (${plan.duplicateOf.summary})` : ''}.
+          </Text>
+          <Text size="small">{`Link: ${plan.link.direction}, type "${plan.link.type}".`}</Text>
+          <Text size="small">
+            {`Status: ${plan.closes.status || 'now'} -> ${plan.transition.toStatus}, resolution "${plan.resolution.name}".`}
+          </Text>
+          <Text size="small">{`Comment on ${plan.closes.key}: "${plan.comment}"`}</Text>
+          <Text size="small">{`Not touched: ${plan.untouched.join('; ')}.`}</Text>
+          <Inline space="space.100">
+            <Button appearance="primary" onClick={onConfirm} isDisabled={busy}>
+              {`Confirm and close ${plan.closes.key}`}
+            </Button>
+            <Button appearance="subtle" onClick={onCancel} isDisabled={busy}>
+              Cancel
+            </Button>
+          </Inline>
+        </Stack>
+      </SectionMessage>
+    </Box>
+  );
+};
+
+const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfirm, threshold, closePlan, onAskClose, onCancelClose, onConfirmClose }) => (
   <Box padding="space.100">
     <Inline space="space.100" alignBlock="center">
       <Link href={`/browse/${match.key}`} openNewTab>{match.key}</Link>
@@ -56,10 +92,22 @@ const Row = ({ match, issueKey, pending, linked, busy, onAsk, onCancel, onConfir
           </Button>
         </Inline>
       </Stack>
+    ) : closePlan && closePlan.targetKey === match.key ? (
+      <ClosePlan
+        data={closePlan.data}
+        busy={busy}
+        onConfirm={() => onConfirmClose(match.key)}
+        onCancel={onCancelClose}
+      />
     ) : (
-      <Button appearance="subtle" onClick={() => onAsk(match.key)} isDisabled={busy}>
-        Link as duplicate
-      </Button>
+      <Inline space="space.100">
+        <Button appearance="subtle" onClick={() => onAsk(match.key)} isDisabled={busy}>
+          Link as duplicate
+        </Button>
+        <Button appearance="subtle" onClick={() => onAskClose(match.key)} isDisabled={busy}>
+          Mark as duplicate and close
+        </Button>
+      </Inline>
     )}
   </Box>
 );
@@ -91,8 +139,53 @@ const App = () => {
   const [linked, setLinked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [closePlan, setClosePlan] = useState(null);
 
   const rovoEnabled = useRovoAgent();
+
+  // The panel's confirmation step for "Mark as duplicate and close": first a read-only
+  // proposal, shown in full, and only the confirm button writes anything.
+  const askClose = useCallback(async (targetKey) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const data = await invoke('proposeConsolidate', { targetKey });
+      if (data && data.status === 'needs_confirmation') {
+        setClosePlan({ targetKey, data });
+      } else {
+        setNotice({
+          appearance: data && data.status === 'error' ? 'error' : 'warning',
+          text: (data && (data.text || data.error)) || 'Nothing to close.',
+        });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const confirmClose = useCallback(async (targetKey) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await invoke('consolidateDuplicate', { targetKey, confirmed: true });
+      if (result && (result.status === 'consolidated' || result.status === 'consolidated_no_resolution')) {
+        setLinked((keys) => (keys.includes(targetKey) ? keys : [...keys, targetKey]));
+        setNotice({
+          appearance: result.status === 'consolidated' ? 'success' : 'warning',
+          text: result.text,
+        });
+      } else {
+        setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was closed.' });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setClosePlan(null);
+      setBusy(false);
+    }
+  }, []);
 
   const askAgent = useCallback(async (issueKey) => {
     try {
@@ -190,6 +283,10 @@ const App = () => {
           onCancel={() => setPending(null)}
           onConfirm={confirm}
           threshold={data.threshold}
+          closePlan={closePlan}
+          onAskClose={askClose}
+          onCancelClose={() => setClosePlan(null)}
+          onConfirmClose={confirmClose}
         />
       ))}
       <Inline space="space.100" alignBlock="center">
@@ -207,7 +304,7 @@ const App = () => {
 // Project page: the same engine, grouped. Every number here comes from the same scorer the
 // issue panel uses, run over the project's issues page by page, up to MAX_PROJECT_ISSUES
 // (1000) or the time budget, whichever comes first. The page says how far it got.
-const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm, threshold }) => (
+const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfirm, threshold, closePlan, onAskClose, onCancelClose, onConfirmClose }) => (
   <Box padding="space.200">
     <Inline space="space.100" alignBlock="center">
       <Strong>{cluster.size === 2 ? '2 issues, one pair' : `${cluster.size} issues in one group`}</Strong>
@@ -248,10 +345,22 @@ const ClusterCard = ({ cluster, onLink, busy, pending, linked, onCancel, onConfi
             <Button appearance="subtle" isDisabled={busy} onClick={onCancel}>Cancel</Button>
           </Inline>
         </Stack>
+      ) : closePlan && closePlan.pair === `${cluster.pair.source}>${cluster.pair.target}` ? (
+        <ClosePlan
+          data={closePlan.data}
+          busy={busy}
+          onConfirm={() => onConfirmClose(cluster.pair)}
+          onCancel={onCancelClose}
+        />
       ) : (
-        <Button appearance="subtle" isDisabled={busy} onClick={() => onLink(cluster.pair)}>
-          {`Link ${cluster.pair.source} as a duplicate of ${cluster.pair.target}`}
-        </Button>
+        <Inline space="space.100">
+          <Button appearance="subtle" isDisabled={busy} onClick={() => onLink(cluster.pair)}>
+            {`Link ${cluster.pair.source} as a duplicate of ${cluster.pair.target}`}
+          </Button>
+          <Button appearance="subtle" isDisabled={busy} onClick={() => onAskClose(cluster.pair)}>
+            {`Mark ${cluster.pair.source} as duplicate and close`}
+          </Button>
+        </Inline>
       )
     ) : null}
   </Box>
@@ -321,6 +430,43 @@ const ProjectRadar = ({ projectKey }) => {
   const [linked, setLinked] = useState([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [closePlan, setClosePlan] = useState(null);
+
+  const askClose = useCallback(async (pair) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const data = await invoke('proposeConsolidateInProject', { sourceKey: pair.source, targetKey: pair.target });
+      if (data && data.status === 'needs_confirmation') {
+        setClosePlan({ pair: `${pair.source}>${pair.target}`, data });
+      } else {
+        setNotice({ appearance: data && data.status === 'error' ? 'error' : 'warning', text: (data && (data.text || data.error)) || 'Nothing to close.' });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const confirmClose = useCallback(async (pair) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await invoke('consolidateInProject', { sourceKey: pair.source, targetKey: pair.target, confirmed: true });
+      if (result && result.status === 'consolidated') {
+        setLinked((keys) => [...keys, `${pair.source}>${pair.target}`]);
+        setNotice({ appearance: 'success', text: result.text });
+      } else {
+        setNotice({ appearance: 'error', text: (result && (result.text || result.error)) || 'Nothing was closed.' });
+      }
+    } catch (err) {
+      setNotice({ appearance: 'error', text: String(err && err.message ? err.message : err) });
+    } finally {
+      setClosePlan(null);
+      setBusy(false);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
@@ -422,6 +568,10 @@ const ProjectRadar = ({ projectKey }) => {
           onCancel={() => setPending(null)}
           onConfirm={confirm}
           threshold={data.threshold}
+          closePlan={closePlan}
+          onAskClose={askClose}
+          onCancelClose={() => setClosePlan(null)}
+          onConfirmClose={confirmClose}
         />
       ))}
       <Button appearance="subtle" onClick={load}>Rescan</Button>
