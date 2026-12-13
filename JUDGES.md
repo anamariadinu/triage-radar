@@ -11,7 +11,7 @@ issue, and the **Duplicate Radar** page that groups a whole project's issues.
 - Verified end to end on production: the panel button opens the Rovo chat on the app's own
   agent, and the agent answers with our own numbers for `DESIGN-8` (5 ranked matches, scores
   50 / 30 / 20 / 17 / 17). `@Triage Radar Finder` in Rovo chat reaches the same agent.
-- 76 tests pass locally with no Atlassian account (`npm test`).
+- 93 tests pass locally with no Atlassian account (`npm test`).
 - Source is public: https://github.com/anamariadinu/triage-radar (MIT).
 - Not published to the Atlassian Marketplace, and there is no public install link in this
   repository. To run it yourself, deploy from source (step 2).
@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-Node 22 or newer, no network, no Atlassian account, no Forge CLI. 76 tests cover the
+Node 22 or newer, no network, no Atlassian account, no Forge CLI. 93 tests cover the
 similarity engine, the Jira read layer (against a fake Jira), the duplicate-link rules, the
 grouping rules and the exact shape of the tool result an agent receives.
 
