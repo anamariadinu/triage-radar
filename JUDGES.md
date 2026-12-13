@@ -23,7 +23,7 @@ npm install
 npm test
 ```
 
-Node 22 or newer, no network, no Atlassian account, no Forge CLI. 71 tests cover the
+Node 22 or newer, no network, no Atlassian account, no Forge CLI. 76 tests cover the
 similarity engine, the Jira read layer (against a fake Jira), the duplicate-link rules, the
 grouping rules and the exact shape of the tool result an agent receives.
 
