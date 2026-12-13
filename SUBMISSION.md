@@ -69,7 +69,7 @@ detection is exactly the kind of task where "it looked plausible" is the failure
   it and what to pass.
 - `jira:issuePanel` module sharing the same scan engine for the human view.
 - `app.rovo` metadata (`tag`, `description`, `keywords`) in the manifest.
-- 71 tests over the engine, the Jira layer, the link rules, the grouping rules and both tool
+- 76 tests over the engine, the Jira layer, the link rules, the grouping rules and both tool
   contracts. `npm test` needs no Atlassian account and no network.
 - An open-source `SKILL.md` so the tool can be handed to any MCP-capable agent with the
   guidance it needs to use the score honestly.
