@@ -10,7 +10,7 @@ Form-ready copy. Everything here is in English, as the rules require.
 | Bonus prize | Best app with Atlassian MCP |
 | Demo video (YouTube, public) | https://youtu.be/PY0gyUrleZk |
 | Source code (public) | https://github.com/anamariadinu/triage-radar |
-| Install link for judges | None: the app runs on one Jira Cloud site for the demo, and there is no public install link in this repository. Deploy from source with the Forge CLI (README.md) to run it yourself. |
+| Install link for judges | In the Codegeist submission form on Devpost, and in the "Try it" paragraph of the public project page. It opens the app page on Atlassian with a Get app button. You need an Atlassian account (free, any account) and a Jira Cloud site where you are an admin. |
 | Built with | Forge, Node.js 22, Rovo MCP module, Jira REST API v3, UI Kit, node:test |
 
 ## What it does
@@ -98,5 +98,5 @@ before recording the demo.
 
 - Source code: https://github.com/anamariadinu/triage-radar
 - Demo video: https://youtu.be/PY0gyUrleZk
-- Install link for judges: none in this repository; deploy from source (README.md).
+- Install link for judges: in the Codegeist submission form on Devpost (opens the app page on Atlassian with a Get app button; needs an Atlassian account and a Jira Cloud site where you are an admin).
 - Judge instructions: `JUDGES.md` in this repository.
