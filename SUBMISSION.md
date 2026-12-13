@@ -8,7 +8,7 @@ Form-ready copy. Everything here is in English, as the rules require.
 | Tagline | The duplicate check your triage is missing, in one tool call. |
 | Category | Apps for Software Teams |
 | Bonus prize | Best app with Atlassian MCP |
-| Demo video (YouTube, public) | https://youtu.be/UA9vyWDmCv0 |
+| Demo video (YouTube, public) | https://youtu.be/PY0gyUrleZk |
 | Source code (public) | https://github.com/anamariadinu/triage-radar |
 | Install link for judges | None: the app runs on one Jira Cloud site for the demo, and there is no public install link in this repository. Deploy from source with the Forge CLI (README.md) to run it yourself. |
 | Built with | Forge, Node.js 22, Rovo MCP module, Jira REST API v3, UI Kit, node:test |
@@ -69,7 +69,7 @@ detection is exactly the kind of task where "it looked plausible" is the failure
   it and what to pass.
 - `jira:issuePanel` module sharing the same scan engine for the human view.
 - `app.rovo` metadata (`tag`, `description`, `keywords`) in the manifest.
-- 76 tests over the engine, the Jira layer, the link rules, the grouping rules and both tool
+- 93 tests over the engine, the Jira layer, the link rules, the grouping rules and both tool
   contracts. `npm test` needs no Atlassian account and no network.
 - An open-source `SKILL.md` so the tool can be handed to any MCP-capable agent with the
   guidance it needs to use the score honestly.
@@ -97,6 +97,6 @@ before recording the demo.
 ## Links
 
 - Source code: https://github.com/anamariadinu/triage-radar
-- Demo video: https://youtu.be/UA9vyWDmCv0
+- Demo video: https://youtu.be/PY0gyUrleZk
 - Install link for judges: none in this repository; deploy from source (README.md).
 - Judge instructions: `JUDGES.md` in this repository.
