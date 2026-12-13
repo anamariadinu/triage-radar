@@ -12,6 +12,22 @@ const contextKey = (req, kind) => {
   return node && node.key ? node.key : null;
 };
 
+// The evidence the project page already has: the pair came out of a scan of the whole
+// project, so the proposal is built from that instead of re-checking the panel's small
+// recent window, which never looked at the older issues on the page.
+const knownMatch = (found, projectKey) => {
+  const member = (key) => ((found && found.members) || []).find((m) => m.key === key) || {};
+  const onlyIn = (found && found.onlyIn) || {};
+  return {
+    score: found && typeof found.bestScore === 'number' ? found.bestScore : 0,
+    summary: member(found && found.pair && found.pair.source).summary || '',
+    projectKey,
+    sharedTerms: (found && found.sharedTerms) || [],
+    onlyHere: onlyIn.source || [],
+    onlyThere: onlyIn.target || [],
+  };
+};
+
 export function createResolvers({ jiraGet, jiraPost, jiraPut, cache = null }) {
   // One scan of a project, reused for a few minutes: the page and the confirm button
   // should not re-read a thousand issues each time.
@@ -172,7 +188,21 @@ export function createResolvers({ jiraGet, jiraPost, jiraPut, cache = null }) {
         const text = `Both issues have to be in ${projectKey}.`;
         return { status: 'error', wrote: false, error: text, text };
       }
-      return proposeConsolidation({ jiraGet, issueKey: checked.issueKey, targetKey: checked.targetKey });
+      const scan = await scanAndCluster(projectKey);
+      if (scan.error) return { status: 'error', wrote: false, error: scan.error, text: scan.error };
+      const found = findPair(scan.clusters, checked.issueKey, checked.targetKey);
+      if (!found) {
+        const text =
+          `${checked.targetKey} is not one of the groups Duplicate Radar finds in ${projectKey} right now, ` +
+          'so nothing will be closed. Press Rescan and look again.';
+        return { status: 'not_a_match', wrote: false, issueKey: checked.issueKey, targetKey: checked.targetKey, text };
+      }
+      return proposeConsolidation({
+        jiraGet,
+        issueKey: checked.issueKey,
+        targetKey: checked.targetKey,
+        known: knownMatch(found, projectKey),
+      });
     },
 
     // The project page's write, with the same project-wide check the link uses.
@@ -211,6 +241,7 @@ export function createResolvers({ jiraGet, jiraPost, jiraPut, cache = null }) {
         issueKey: pair.pair.source,
         targetKey: pair.pair.target,
         confirmed: true,
+        known: knownMatch(pair, projectKey),
       });
       if (result.status === 'consolidated' && cache) await cache.del(cacheKey(projectKey));
       return result;

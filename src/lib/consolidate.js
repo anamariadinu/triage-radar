@@ -84,31 +84,59 @@ export function pickDuplicateResolution(field) {
  * Read-only: everything the confirmation block shows, worked out from Jira before
  * anything is written. No writes here at all.
  */
-export async function proposeConsolidation({ jiraGet, issueKey, targetKey }) {
+export async function proposeConsolidation({ jiraGet, issueKey, targetKey, known = null }) {
   const checked = validateLinkRequest({ issueKey, targetKey });
   if (checked.error) return { status: 'error', wrote: false, error: checked.error, text: checked.error };
 
   let scan;
-  try {
-    scan = await scanIssue({ jiraGet, issueKey: checked.issueKey, limit: 10 });
-  } catch (err) {
-    const error = `Could not scan ${checked.issueKey}: ${message(err)}`;
-    return { status: 'error', wrote: false, error, text: error };
-  }
-  if (scan.error) return { status: 'error', wrote: false, error: scan.error, text: scan.error };
-
-  const match = findMatch(scan, checked.targetKey);
-  if (!match) {
-    const text =
-      `${checked.targetKey} is not among the issues Triage Radar ranks as similar to ${checked.issueKey}, ` +
-      'so nothing will be closed.';
-    return {
-      status: 'not_a_match',
-      wrote: false,
-      issueKey: checked.issueKey,
-      targetKey: checked.targetKey,
-      text,
+  let match;
+  if (known) {
+    // The project page ranked this pair against the whole project, so that scan is the
+    // evidence here. The panel's small recent window is not: an old pair the page found
+    // would be refused by a window that never looked that far back.
+    let source = null;
+    try {
+      source = await jiraGet(issuePath(checked.issueKey, 'summary,status'));
+    } catch (err) {
+      const error = `Could not read ${checked.issueKey}: ${message(err)}`;
+      return { status: 'error', wrote: false, error, text: error };
+    }
+    const fields = (source && source.fields) || {};
+    scan = {
+      summary: fields.summary || '',
+      status: (fields.status && fields.status.name) || '',
+      projectKey: known.projectKey || '',
     };
+    match = {
+      key: checked.targetKey,
+      score: typeof known.score === 'number' ? known.score : 0,
+      summary: known.summary || '',
+      sharedTerms: known.sharedTerms || [],
+      onlyHere: known.onlyHere || [],
+      onlyThere: known.onlyThere || [],
+    };
+  } else {
+    try {
+      scan = await scanIssue({ jiraGet, issueKey: checked.issueKey, limit: 10 });
+    } catch (err) {
+      const error = `Could not scan ${checked.issueKey}: ${message(err)}`;
+      return { status: 'error', wrote: false, error, text: error };
+    }
+    if (scan.error) return { status: 'error', wrote: false, error: scan.error, text: scan.error };
+
+    match = findMatch(scan, checked.targetKey);
+    if (!match) {
+      const text =
+        `${checked.targetKey} is not among the issues Triage Radar ranks as similar to ${checked.issueKey}, ` +
+        'so nothing will be closed.';
+      return {
+        status: 'not_a_match',
+        wrote: false,
+        issueKey: checked.issueKey,
+        targetKey: checked.targetKey,
+        text,
+      };
+    }
   }
 
   let existing = { linked: false };
@@ -242,8 +270,8 @@ export async function proposeConsolidation({ jiraGet, issueKey, targetKey }) {
  * Do it, in order: link, comment, close. Each step is reported, and a step that fails
  * stops the ones after it, so the result always says exactly how far it got.
  */
-export async function consolidateDuplicate({ jiraGet, jiraPost, jiraPut, issueKey, targetKey, confirmed }) {
-  const proposal = await proposeConsolidation({ jiraGet, issueKey, targetKey });
+export async function consolidateDuplicate({ jiraGet, jiraPost, jiraPut, issueKey, targetKey, confirmed, known = null }) {
+  const proposal = await proposeConsolidation({ jiraGet, issueKey, targetKey, known });
   if (proposal.status !== 'needs_confirmation') return proposal;
   if (confirmed !== true) return proposal;
 
