@@ -61,4 +61,4 @@ is usually just shared vocabulary.
 ## Source
 
 MIT licensed. `src/lib/similarity.js` (scoring), `src/lib/scan.js` (Jira reads),
-`src/lib/tool.js` (tool result shape), `test/` (71 tests, `npm test`).
+`src/lib/tool.js` (tool result shape), `test/` (76 tests, `npm test`).
