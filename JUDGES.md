@@ -13,8 +13,10 @@ issue, and the **Duplicate Radar** page that groups a whole project's issues.
   50 / 30 / 20 / 17 / 17). `@Triage Radar Finder` in Rovo chat reaches the same agent.
 - 93 tests pass locally with no Atlassian account (`npm test`).
 - Source is public: https://github.com/anamariadinu/triage-radar (MIT).
-- Not published to the Atlassian Marketplace, and there is no public install link in this
-  repository. To run it yourself, deploy from source (step 2).
+- Not published to the Atlassian Marketplace. It is shared by installation link: the public
+  link in the Codegeist submission installs it on any Jira Cloud site where you are an admin.
+  The link is not repeated in this repository, so use the one in the submission; deploying
+  from source (step 2) is the fallback.
 
 ## 1. Check the engine without any Atlassian account (about 1 minute)
 
@@ -60,9 +62,13 @@ Rovo's default chat, with no agent named, does not have the app's tools. That is
 Atlassian scopes them: a tool belongs to an agent, not to the generic chat. Naming the agent,
 or pressing the button, is what puts the tools in the conversation.
 
-The manifest also declares a `rovo:mcp` module, so the same tools can be exposed through the
-Atlassian MCP server. That external route is **not enabled on the demo site** (the OAuth
-callback is not accepted there), so the working path is the app's own agent, above.
+The manifest also declares a `rovo:mcp` module, so the same two tools are also published
+through the Atlassian MCP server, at
+`https://mcp.atlassian.com/forge/0937c5a8-bff1-4bf7-bcbe-2404c64b713e`. External exposure is
+off by default and is set per installation: on the demo site it is on, under Atlassian
+Administration > Connected apps > Triage Radar > Details > Tools, in the section "Expose
+tools to MCP-compatible apps". The endpoint asks for an Atlassian sign-in and a consent
+screen. The path the demo shows is the app's own agent, above.
 
 ## What to look for
 
